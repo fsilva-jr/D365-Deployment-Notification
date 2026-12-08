@@ -14,10 +14,10 @@
     "details": { "path": "overview.md" }
   },
   "links": {
-    "support": { "uri": "https://github.com/OWNER/REPO/issues" },
-    "repository": { "uri": "https://github.com/OWNER/REPO" }
+    "support": { "uri": "https://github.com/fsilva-jr/D365-Deployment-Notification/issues" },
+    "repository": { "uri": "https://github.com/fsilva-jr/D365-Deployment-Notification" }
   },
-  "repository": { "type": "git", "uri": "https://github.com/OWNER/REPO" },
+  "repository": { "type": "git", "uri": "https://github.com/fsilva-jr/D365-Deployment-Notification" },
   "files": [
     { "path": "tasks/D365DeploymentNotificationV1" },
     { "path": "images", "addressable": true }

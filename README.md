@@ -51,6 +51,5 @@ The `azure-pipelines.yml` pipeline automates steps 2–3 with a Marketplace serv
 
 ## Before the first publish
 
-- Replace `OWNER/REPO` in `vss-extension.json`.
 - Confirm the publisher ID (`mtxn`).
 - Add a `LICENSE` file.

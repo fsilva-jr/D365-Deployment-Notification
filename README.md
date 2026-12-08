@@ -51,5 +51,5 @@ The `azure-pipelines.yml` pipeline automates steps 2–3 with a Marketplace serv
 
 ## Before the first publish
 
-- Confirm the publisher ID (`mtxn`).
+- Publisher ID: `franciscosilvajr`.
 - Add a `LICENSE` file.

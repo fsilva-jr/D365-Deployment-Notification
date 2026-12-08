@@ -1,0 +1,72 @@
+# Build, test, package and publish the extension.
+# Requires the "Azure DevOps Extension Tasks" extension (ms-devlabs.vsts-developer-tools-build-tasks)
+# and a Visual Studio Marketplace service connection named "Marketplace".
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  taskPath: tasks/D365DeploymentNotificationV1
+  shareWith: ''          # organisation(s) for private testing, e.g. myorg
+
+stages:
+- stage: Build
+  jobs:
+  - job: Build
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '20.x'
+
+    - script: |
+        npm ci
+        npm test
+        rm -rf dist/tests
+        npm prune --omit=dev
+      workingDirectory: $(taskPath)
+      displayName: Build and test
+
+    - task: TfxInstaller@5
+      inputs:
+        version: 'v0.x'
+
+    - task: PackageAzureDevOpsExtension@5
+      inputs:
+        rootFolder: $(Build.SourcesDirectory)
+        outputPath: $(Build.ArtifactStagingDirectory)
+        extensionVersion: '1.0.$(Build.BuildId)'
+        updateTasksVersion: true
+        updateTasksVersionType: patch
+
+    - publish: $(Build.ArtifactStagingDirectory)
+      artifact: vsix
+
+- stage: PublishPrivate
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: Publish
+    environment: marketplace-private
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: TfxInstaller@5
+            inputs:
+              version: 'v0.x'
+          - task: PublishAzureDevOpsExtension@5
+            inputs:
+              connectTo: VsTeam
+              connectedServiceName: Marketplace
+              fileType: vsix
+              vsixFile: $(Pipeline.Workspace)/vsix/*.vsix
+              extensionVisibility: private
+              shareWith: $(shareWith)

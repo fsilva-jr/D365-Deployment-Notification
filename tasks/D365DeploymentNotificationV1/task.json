@@ -1,0 +1,69 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Microsoft/azure-pipelines-task-lib/master/tasks.schema.json",
+  "id": "cc71fe0e-3818-4f82-9140-ca2c6d3ad06c",
+  "name": "D365DeploymentNotification",
+  "friendlyName": "Deployment Notification for Dynamics 365",
+  "description": "Send deployment started / completed / failed notifications with the maintenance window, work items and changesets.",
+  "helpMarkDown": "Add one task with mode **Started** before the deployment and one with mode **Finished (auto)** and condition `always()` after it.",
+  "category": "Deploy",
+  "author": "MTXN",
+  "version": { "Major": 1, "Minor": 0, "Patch": 0 },
+  "minimumAgentVersion": "3.232.1",
+  "instanceNameFormat": "Deployment notification: $(mode)",
+  "groups": [
+    { "name": "content", "displayName": "Content", "isExpanded": true },
+    { "name": "graph", "displayName": "Microsoft Graph (email)", "isExpanded": true, "visibleRule": "channel = graph" },
+    { "name": "smtp", "displayName": "SMTP (email)", "isExpanded": true, "visibleRule": "channel = smtp" },
+    { "name": "teams", "displayName": "Microsoft Teams", "isExpanded": true, "visibleRule": "channel = teams" }
+  ],
+  "inputs": [
+    {
+      "name": "mode", "type": "pickList", "label": "Notification", "defaultValue": "started", "required": true,
+      "options": { "started": "Started", "finished": "Finished (auto: completed or failed)", "completed": "Completed", "failed": "Failed" },
+      "helpMarkDown": "**Finished (auto)** sends Completed or Failed based on the job status. Run it with condition `always()`."
+    },
+    {
+      "name": "channel", "type": "pickList", "label": "Send via", "defaultValue": "graph", "required": true,
+      "options": { "graph": "Email - Microsoft Graph", "smtp": "Email - SMTP", "teams": "Microsoft Teams (Workflows webhook)" }
+    },
+    { "name": "environmentName", "type": "string", "label": "Environment name", "required": true, "defaultValue": "$(Release.EnvironmentName)", "helpMarkDown": "Shown in the subject and body, e.g. `PROD`." },
+    { "name": "environmentUrl", "type": "string", "label": "Environment URL", "required": false, "helpMarkDown": "e.g. `https://contoso.operations.dynamics.com/`" },
+    { "name": "timeZone", "type": "string", "label": "Time zone (IANA)", "required": true, "defaultValue": "UTC", "helpMarkDown": "IANA name such as `Australia/Sydney` or `Europe/Lisbon`. Daylight saving is handled automatically." },
+    { "name": "expectedDurationMinutes", "type": "string", "label": "Expected duration (minutes)", "required": false, "defaultValue": "120", "visibleRule": "mode = started" },
+
+    { "name": "to", "type": "string", "label": "To", "required": false, "groupName": "content", "helpMarkDown": "Comma or semicolon separated. Required for email channels." },
+    { "name": "cc", "type": "string", "label": "Cc", "required": false, "groupName": "content" },
+    { "name": "subject", "type": "string", "label": "Subject", "required": false, "groupName": "content", "helpMarkDown": "Optional. Default: `[{env}] Deployment started|completed|failed - {build}`." },
+    { "name": "includeWorkItems", "type": "boolean", "label": "Include work items", "defaultValue": "true", "groupName": "content" },
+    { "name": "includeChanges", "type": "boolean", "label": "Include changesets / commits", "defaultValue": "true", "groupName": "content" },
+    {
+      "name": "baseline", "type": "pickList", "label": "Compare with", "defaultValue": "lastSuccessfulDeployment", "groupName": "content",
+      "options": { "lastSuccessfulDeployment": "Last successful deployment to this stage (classic release)", "currentBuild": "Current build only" },
+      "helpMarkDown": "With no previous successful deployment, the items associated with the current build are used."
+    },
+    { "name": "maxItems", "type": "string", "label": "Maximum items per list", "defaultValue": "200", "groupName": "content" },
+    { "name": "logoUrl", "type": "string", "label": "Logo URL", "required": false, "groupName": "content", "helpMarkDown": "Use a PNG or JPG. Outlook does not render SVG images." },
+    { "name": "templateFile", "type": "filePath", "label": "Custom HTML template", "required": false, "groupName": "content", "helpMarkDown": "Optional Handlebars template. Leave empty to use the built-in template." },
+
+    { "name": "graphTenantId", "type": "string", "label": "Tenant ID", "required": true, "groupName": "graph" },
+    { "name": "graphClientId", "type": "string", "label": "Client ID", "required": true, "groupName": "graph" },
+    { "name": "graphClientSecret", "type": "string", "label": "Client secret", "required": true, "groupName": "graph", "helpMarkDown": "Use a secret variable, e.g. `$(GraphClientSecret)`. The app needs the **Mail.Send** application permission." },
+    { "name": "graphFrom", "type": "string", "label": "Send as (mailbox)", "required": true, "groupName": "graph" },
+
+    { "name": "smtpHost", "type": "string", "label": "Server", "required": true, "groupName": "smtp" },
+    { "name": "smtpPort", "type": "string", "label": "Port", "required": true, "defaultValue": "587", "groupName": "smtp" },
+    { "name": "smtpSecure", "type": "boolean", "label": "Implicit TLS (port 465)", "defaultValue": "false", "groupName": "smtp", "helpMarkDown": "Leave off for STARTTLS on port 587." },
+    { "name": "smtpUser", "type": "string", "label": "User name", "required": false, "groupName": "smtp" },
+    { "name": "smtpPassword", "type": "string", "label": "Password", "required": false, "groupName": "smtp", "helpMarkDown": "Use a secret variable." },
+    { "name": "smtpFrom", "type": "string", "label": "From", "required": true, "groupName": "smtp" },
+
+    { "name": "teamsWebhookUrl", "type": "string", "label": "Webhook URL", "required": true, "groupName": "teams", "helpMarkDown": "Workflows (Power Automate) webhook that posts an Adaptive Card to a channel. Use a secret variable." }
+  ],
+  "outputVariables": [
+    { "name": "StartUtc", "description": "Deployment start time (ISO 8601, UTC) recorded by the Started notification." }
+  ],
+  "execution": {
+    "Node20_1": { "target": "dist/index.js", "argumentFormat": "" }
+  },
+  "messages": {}
+}

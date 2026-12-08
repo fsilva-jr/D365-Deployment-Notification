@@ -1,0 +1,172 @@
+import * as tl from 'azure-pipelines-task-lib/task';
+import { DevOpsClient } from './devops';
+import { render, titleFor } from './render';
+import { sendViaGraph, sendViaSmtp, sendViaTeams, splitAddresses } from './senders';
+import { assertTimeZone, formatDuration, formatInTimeZone, parseIsoDate } from './time';
+import { Mode, NotificationModel } from './types';
+
+const START_VARIABLE = 'D365Notify.StartUtc';
+
+/** 'finished' resolves to completed/failed from the job status. */
+export function resolveMode(input: string, jobStatus: string | undefined): Mode {
+  const mode = (input || 'started').toLowerCase();
+  if (mode === 'started' || mode === 'completed' || mode === 'failed') return mode;
+  if (mode === 'finished') {
+    const status = (jobStatus ?? '').toLowerCase();
+    return status === 'failed' || status === 'canceled' || status === 'cancelled' ? 'failed' : 'completed';
+  }
+  throw new Error(`Unknown notification mode '${input}'.`);
+}
+
+function toInt(value: string | undefined, fallback: number): number {
+  const n = parseInt(value ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function variable(name: string): string {
+  return tl.getVariable(name) ?? '';
+}
+
+async function run(): Promise<void> {
+  const mode = resolveMode(tl.getInput('mode', true)!, tl.getVariable('Agent.JobStatus'));
+  const channel = tl.getInput('channel', true)!;
+  const timeZone = tl.getInput('timeZone', true)!;
+  assertTimeZone(timeZone);
+
+  // --- Times ---------------------------------------------------------------------------------
+  const now = new Date();
+  let start: Date;
+  if (mode === 'started') {
+    start = now;
+    tl.setVariable(START_VARIABLE, now.toISOString());
+    tl.setVariable('StartUtc', now.toISOString(), false, true);
+  } else {
+    start = parseIsoDate(tl.getVariable(START_VARIABLE)) ?? now;
+    if (!tl.getVariable(START_VARIABLE)) {
+      tl.warning(`'${START_VARIABLE}' was not found. Add a 'Started' notification earlier in the same job to report the start time and duration.`);
+    }
+  }
+  const expectedEnd = new Date(start.getTime() + toInt(tl.getInput('expectedDurationMinutes'), 120) * 60000);
+
+  // --- Work items and changes ----------------------------------------------------------------
+  const includeWorkItems = tl.getBoolInput('includeWorkItems');
+  const includeChanges = tl.getBoolInput('includeChanges');
+  let notes = { workItems: [] as NotificationModel['workItems'], changes: [] as NotificationModel['changes'], workItemsTruncated: false, changesTruncated: false };
+  let releaseNotesError = '';
+  if (mode !== 'failed' && (includeWorkItems || includeChanges)) {
+    try {
+      const token = tl.getEndpointAuthorizationParameter('SystemVssConnection', 'AccessToken', false);
+      if (!token) throw new Error('System access token is not available.');
+      const client = new DevOpsClient({
+        collectionUri: variable('System.CollectionUri'),
+        projectId: variable('System.TeamProjectId'),
+        accessToken: token,
+        buildId: Number(variable('Build.BuildId')) || undefined,
+        releaseDefinitionId: Number(variable('Release.DefinitionId')) || undefined,
+        releaseDefinitionEnvironmentId: Number(variable('Release.DefinitionEnvironmentId')) || undefined,
+        primaryArtifactAlias: variable('Release.PrimaryArtifactSourceAlias') || undefined
+      });
+      const useBaseline = (tl.getInput('baseline') ?? 'lastSuccessfulDeployment') === 'lastSuccessfulDeployment';
+      notes = await client.getReleaseNotes(useBaseline, toInt(tl.getInput('maxItems'), 200), includeWorkItems, includeChanges);
+      console.log(`Work items: ${notes.workItems.length}, changes: ${notes.changes.length}`);
+    } catch (err) {
+      releaseNotesError = (err as Error).message;
+      tl.warning(`Could not resolve work items/changes: ${releaseNotesError}`);
+    }
+  }
+
+  // --- Model and rendering -------------------------------------------------------------------
+  const { title, color } = titleFor(mode);
+  const model: NotificationModel = {
+    mode,
+    isStarted: mode === 'started',
+    isCompleted: mode === 'completed',
+    isFailed: mode === 'failed',
+    title,
+    accentColor: color,
+    environmentName: tl.getInput('environmentName', true)!,
+    environmentUrl: tl.getInput('environmentUrl') ?? '',
+    logoUrl: tl.getInput('logoUrl') ?? '',
+    buildNumber: variable('Build.BuildNumber'),
+    branch: variable('Build.SourceBranchName'),
+    releaseName: variable('Release.ReleaseName') || variable('Build.DefinitionName'),
+    releaseUrl: variable('Release.ReleaseWebURL') || buildResultsUrl(),
+    requestedFor: variable('Release.RequestedFor') || variable('Build.RequestedFor'),
+    reason: variable('Release.Reason') || variable('Build.Reason'),
+    startTime: formatInTimeZone(start, timeZone),
+    expectedEndTime: formatInTimeZone(expectedEnd, timeZone),
+    endTime: formatInTimeZone(now, timeZone),
+    duration: formatDuration(start, now),
+    includeWorkItems,
+    includeChanges,
+    ...notes,
+    releaseNotesError
+  };
+
+  const message = render(model, tl.getInput('subject'), templateFileInput());
+  console.log(`Subject: ${message.subject}`);
+
+  // --- Send ----------------------------------------------------------------------------------
+  const to = splitAddresses(tl.getInput('to'));
+  const cc = splitAddresses(tl.getInput('cc'));
+  switch (channel) {
+    case 'graph': {
+      const secret = tl.getInput('graphClientSecret', true)!;
+      tl.setSecret(secret);
+      await sendViaGraph(message, {
+        tenantId: tl.getInput('graphTenantId', true)!,
+        clientId: tl.getInput('graphClientId', true)!,
+        clientSecret: secret,
+        from: tl.getInput('graphFrom', true)!,
+        to, cc
+      });
+      break;
+    }
+    case 'smtp': {
+      const password = tl.getInput('smtpPassword') ?? undefined;
+      if (password) tl.setSecret(password);
+      await sendViaSmtp(message, {
+        host: tl.getInput('smtpHost', true)!,
+        port: toInt(tl.getInput('smtpPort'), 587),
+        secure: tl.getBoolInput('smtpSecure'),
+        user: tl.getInput('smtpUser') ?? undefined,
+        password,
+        from: tl.getInput('smtpFrom', true)!,
+        to, cc
+      });
+      break;
+    }
+    case 'teams': {
+      const url = tl.getInput('teamsWebhookUrl', true)!;
+      tl.setSecret(url);
+      await sendViaTeams(message, url);
+      break;
+    }
+    default:
+      throw new Error(`Unknown channel '${channel}'.`);
+  }
+  console.log(`Notification '${mode}' sent via ${channel}.`);
+}
+
+/** An empty filePath input resolves to the working directory; treat anything that is not a file as unset. */
+function templateFileInput(): string | undefined {
+  const value = tl.getPathInput('templateFile', false, false);
+  if (!value) return undefined;
+  if (tl.exist(value) && tl.stats(value).isFile()) return value;
+  if (tl.exist(value)) return undefined;
+  throw new Error(`Template file '${value}' was not found.`);
+}
+
+function buildResultsUrl(): string {
+  const c = variable('System.CollectionUri');
+  const p = variable('System.TeamProject');
+  const id = variable('Build.BuildId');
+  return c && p && id ? `${c.replace(/\/?$/, '/')}${encodeURIComponent(p)}/_build/results?buildId=${id}` : '';
+}
+
+if (require.main === module) {
+  run()
+    .then(() => tl.setResult(tl.TaskResult.Succeeded, 'Notification sent.'))
+    // A notification must never break a deployment: report the problem without failing the job.
+    .catch(err => tl.setResult(tl.TaskResult.SucceededWithIssues, `Notification not sent: ${(err as Error).message}`));
+}

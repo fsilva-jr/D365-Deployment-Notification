@@ -1,0 +1,64 @@
+<table style="width:841px;border-collapse:collapse;font-family:Segoe UI,Arial,sans-serif;font-size:14px;">
+  <tr>
+    <td colspan="2" style="text-align:center;border:2px solid #EF8200;padding:0;">
+      {{#if logoUrl}}<div style="background-color:#000000;padding:10px;"><img src="{{logoUrl}}" alt="Logo" height="48" /></div>{{/if}}
+      <h1 style="color:{{accentColor}};margin:14px 0;">{{title}}</h1>
+    </td>
+  </tr>
+  <tr>
+    <td style="width:240px;border:2px solid #EF8200;padding:15px;vertical-align:top;"><h2 style="margin:0;font-size:18px;">What&rsquo;s happening?</h2></td>
+    <td style="border:2px solid #EF8200;padding:15px;vertical-align:top;">
+      {{#if isStarted}}<p>A deployment has <strong>started</strong> on the environment below.</p>{{/if}}
+      {{#if isCompleted}}<p>The deployment has <strong>completed successfully</strong> and the environment below is available again.</p>{{/if}}
+      {{#if isFailed}}<p>The deployment to the environment below <strong>did not complete successfully</strong>.</p>{{/if}}
+      <ul><li><strong>{{environmentName}}</strong>{{#if environmentUrl}} &ndash; <a href="{{environmentUrl}}">{{environmentUrl}}</a>{{/if}}</li></ul>
+
+      {{#if isStarted}}
+      <p><strong>Maintenance window:</strong></p>
+      <ul>
+        <li>Started at: <strong>{{startTime}}</strong></li>
+        <li>Expected end by (latest): <strong>{{expectedEndTime}}</strong></li>
+      </ul>
+      {{else}}
+      <ul>
+        <li>Started at: <strong>{{startTime}}</strong></li>
+        <li>{{#if isFailed}}Failed at{{else}}Completed at{{/if}}: <strong>{{endTime}}</strong></li>
+        <li>Duration: <strong>{{duration}}</strong></li>
+      </ul>
+      {{/if}}
+
+      <p><strong>Activity:</strong> Deployment of build <strong>{{buildNumber}}</strong>{{#if branch}} (<strong>{{branch}}</strong>){{/if}}</p>
+      {{#if releaseName}}<p><strong>Release:</strong> {{#if releaseUrl}}<a href="{{releaseUrl}}">{{releaseName}}</a>{{else}}{{releaseName}}{{/if}}{{#if requestedFor}} &mdash; triggered by {{requestedFor}}{{/if}}{{#if reason}} ({{reason}}){{/if}}</p>{{/if}}
+
+      {{#if isFailed}}
+      <p>See the {{#if releaseUrl}}<a href="{{releaseUrl}}">release logs</a>{{else}}pipeline logs{{/if}} for details.</p>
+      {{else}}
+        {{#if includeWorkItems}}
+        <p style="border-top:1px solid #cccccc;padding-top:8px;"><strong>Work items ({{workItems.length}}{{#if workItemsTruncated}}+{{/if}})</strong></p>
+        {{#if workItems.length}}
+        <ul>{{#each workItems}}<li><a href="{{url}}">{{type}} {{id}}</a> &ndash; {{title}} <em>({{state}})</em></li>{{/each}}</ul>
+        {{else}}<p><em>No work items are linked to the changes in this deployment.</em></p>{{/if}}
+        {{/if}}
+        {{#if includeChanges}}
+        <p><strong>Changes ({{changes.length}}{{#if changesTruncated}}+{{/if}})</strong></p>
+        {{#if changes.length}}
+        <ul>{{#each changes}}<li><strong>{{displayId}}</strong> &ndash; {{message}} <em>({{author}})</em></li>{{/each}}</ul>
+        {{else}}<p><em>No changes since the previous deployment.</em></p>{{/if}}
+        {{/if}}
+        {{#if releaseNotesError}}<p><em>Release notes unavailable: {{releaseNotesError}}</em></p>{{/if}}
+      {{/if}}
+    </td>
+  </tr>
+  <tr>
+    <td style="width:240px;border:2px solid #EF8200;padding:15px;vertical-align:top;"><h2 style="margin:0;font-size:18px;">Who does this affect?</h2></td>
+    <td style="border:2px solid #EF8200;padding:15px;vertical-align:top;"><p>Users of the environment listed above.</p></td>
+  </tr>
+  <tr>
+    <td style="width:240px;border:2px solid #EF8200;padding:15px;vertical-align:top;"><h2 style="margin:0;font-size:18px;">Actions required by you:</h2></td>
+    <td style="border:2px solid #EF8200;padding:15px;vertical-align:top;">
+      {{#if isStarted}}<p>Please save your work and sign out. The environment is unavailable until you receive the deployment completed notification.</p>{{/if}}
+      {{#if isCompleted}}<p>You can resume your work. Please report any issue related to this deployment referencing the work items above.</p>{{/if}}
+      {{#if isFailed}}<p>Please do not use the environment until the technical team confirms it is available. A follow-up notification will be sent.</p>{{/if}}
+    </td>
+  </tr>
+</table>

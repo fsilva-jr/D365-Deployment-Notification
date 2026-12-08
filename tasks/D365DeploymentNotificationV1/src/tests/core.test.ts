@@ -1,0 +1,115 @@
+import * as assert from 'assert';
+import { DevOpsClient, formatChangeId, toReleaseManagementUri } from '../devops';
+import { resolveMode } from '../index';
+import { defaultSubject, render, titleFor } from '../render';
+import { buildTeamsCard, splitAddresses } from '../senders';
+import { formatDuration, formatInTimeZone } from '../time';
+import { NotificationModel } from '../types';
+
+describe('time', () => {
+  it('uses daylight saving abbreviation in Sydney summer', () => {
+    // 2026-12-08T22:09Z = Wed 09 Dec 2026 09:09 AEDT
+    assert.strictEqual(formatInTimeZone(new Date('2026-12-08T22:09:00Z'), 'Australia/Sydney'), 'Wed 09 Dec 2026 09:09 AM AEDT');
+  });
+  it('uses standard abbreviation in Sydney winter', () => {
+    assert.strictEqual(formatInTimeZone(new Date('2026-07-01T00:30:00Z'), 'Australia/Sydney'), 'Wed 01 Jul 2026 10:30 AM AEST');
+  });
+  it('formats durations', () => {
+    assert.strictEqual(formatDuration(new Date('2026-01-01T00:00:00Z'), new Date('2026-01-01T01:05:20Z')), '1h 05m');
+    assert.strictEqual(formatDuration(new Date('2026-01-01T01:00:00Z'), new Date('2026-01-01T00:00:00Z')), '0h 00m');
+  });
+});
+
+describe('mode', () => {
+  it('resolves finished from job status', () => {
+    assert.strictEqual(resolveMode('finished', 'Succeeded'), 'completed');
+    assert.strictEqual(resolveMode('finished', 'SucceededWithIssues'), 'completed');
+    assert.strictEqual(resolveMode('finished', 'Failed'), 'failed');
+    assert.strictEqual(resolveMode('finished', 'Canceled'), 'failed');
+    assert.strictEqual(resolveMode('started', 'Failed'), 'started');
+  });
+  it('rejects unknown modes', () => assert.throws(() => resolveMode('bogus', undefined)));
+});
+
+describe('devops helpers', () => {
+  it('maps release management host', () => {
+    assert.strictEqual(toReleaseManagementUri('https://dev.azure.com/org/'), 'https://vsrm.dev.azure.com/org/');
+    assert.strictEqual(toReleaseManagementUri('https://org.visualstudio.com/'), 'https://org.vsrm.visualstudio.com/');
+  });
+  it('formats change ids', () => {
+    assert.strictEqual(formatChangeId('1707', 'TfsVersionControl'), 'C1707');
+    assert.strictEqual(formatChangeId('a1b2c3d4e5f6', 'TfsGit'), 'a1b2c3d4');
+  });
+
+  it('queries changes between the baseline build and the current build', async () => {
+    const calls: string[] = [];
+    const fake = (async (url: string, init?: any) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      const json = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body }) as any;
+      if (url.includes('/_apis/release/deployments')) return json({ value: [{ release: { artifacts: [{ alias: '_Build', isPrimary: true, type: 'Build', definitionReference: { version: { id: '100' } } }] } }] });
+      if (url.includes('/_apis/build/changes')) return json({ value: [{ id: '1707', type: 'TfsVersionControl', message: 'Fix\nsecond line', author: { displayName: 'Dev' } }] });
+      if (url.includes('/_apis/build/workitems')) return json({ value: [{ id: '42' }] });
+      if (url.includes('workitemsbatch')) return json({ value: [{ id: 42, fields: { 'System.WorkItemType': 'Bug', 'System.Title': 'T', 'System.State': 'Done' } }] });
+      throw new Error('unexpected ' + url);
+    }) as unknown as typeof fetch;
+
+    const client = new DevOpsClient({ collectionUri: 'https://dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 93, releaseDefinitionEnvironmentId: 1 }, fake);
+    const notes = await client.getReleaseNotes(true, 200, true, true);
+
+    assert.strictEqual(notes.baselineBuildId, 100);
+    assert.ok(calls.some(c => c.startsWith('GET https://vsrm.dev.azure.com/org/p1/_apis/release/deployments')));
+    assert.ok(calls.some(c => c.includes('fromBuildId=100&toBuildId=120')));
+    assert.deepStrictEqual(notes.changes[0], { id: '1707', displayId: 'C1707', message: 'Fix', author: 'Dev', url: undefined });
+    assert.strictEqual(notes.workItems[0].url, 'https://dev.azure.com/org/p1/_workitems/edit/42');
+  });
+
+  it('returns nothing on a redeploy of the same build', async () => {
+    const fake = (async () => ({ ok: true, json: async () => ({ value: [{ release: { artifacts: [{ isPrimary: true, definitionReference: { version: { id: '120' } } }] } }] }) })) as unknown as typeof fetch;
+    const client = new DevOpsClient({ collectionUri: 'https://dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 1, releaseDefinitionEnvironmentId: 1 }, fake);
+    const notes = await client.getReleaseNotes(true, 200, true, true);
+    assert.strictEqual(notes.changes.length + notes.workItems.length, 0);
+  });
+});
+
+function model(mode: 'started' | 'completed' | 'failed'): NotificationModel {
+  const t = titleFor(mode);
+  return {
+    mode, isStarted: mode === 'started', isCompleted: mode === 'completed', isFailed: mode === 'failed',
+    title: t.title, accentColor: t.color, environmentName: 'PROD', environmentUrl: 'https://x.operations.dynamics.com/', logoUrl: '',
+    buildNumber: '26.12.09.1', branch: 'PROD', releaseName: 'Deploy-1', releaseUrl: 'https://r', requestedFor: 'Dev', reason: 'Manual',
+    startTime: 'S', expectedEndTime: 'E', endTime: 'F', duration: '0h 10m', includeWorkItems: true, includeChanges: true,
+    workItems: [{ id: 1, type: 'Bug', title: '<script>x</script>', state: 'Done', url: 'https://w/1' }],
+    changes: [], workItemsTruncated: false, changesTruncated: false, releaseNotesError: ''
+  };
+}
+
+describe('render', () => {
+  it('builds default subjects', () => {
+    assert.strictEqual(defaultSubject('started', 'PROD', '1.0'), '[PROD] Deployment started - 1.0');
+    assert.strictEqual(defaultSubject('failed', 'PROD', '1.0'), 'ACTION REQUIRED: [PROD] Deployment failed - 1.0');
+  });
+  it('renders the started template with the window and escapes content', () => {
+    const msg = render(model('started'), undefined);
+    assert.ok(msg.html.includes('Expected end by (latest): <strong>E</strong>'));
+    assert.ok(msg.html.includes('&lt;script&gt;'));
+    assert.ok(!msg.html.includes('<script>'));
+  });
+  it('renders completed with duration and failed without release notes', () => {
+    assert.ok(render(model('completed'), undefined).html.includes('Duration: <strong>0h 10m</strong>'));
+    const failed = render(model('failed'), undefined).html;
+    assert.ok(failed.includes('Failed at'));
+    assert.ok(!failed.includes('Work items ('));
+  });
+  it('supports custom subject templates', () => {
+    assert.strictEqual(render(model('completed'), '{{environmentName}} done ({{duration}})').subject, 'PROD done (0h 10m)');
+  });
+});
+
+describe('senders', () => {
+  it('splits addresses', () => assert.deepStrictEqual(splitAddresses('a@x.com; b@x.com,, '), ['a@x.com', 'b@x.com']));
+  it('builds a Teams adaptive card', () => {
+    const card: any = buildTeamsCard(render(model('completed'), undefined));
+    assert.strictEqual(card.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
+    assert.ok(JSON.stringify(card).includes('Duration'));
+  });
+});

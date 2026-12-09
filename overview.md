@@ -94,3 +94,7 @@ The task reads builds, releases and work items with the job access token. The pr
 
 - Use a PNG or JPG logo: Outlook does not display SVG images.
 - Logging the start time relies on the *Started* and *Finished* tasks running in the same job.
+
+## Credits
+
+This extension builds on prior work by others, including **Generate Release Notes (Crossplatform)** by Richard Fennell and the deployment notification email and release scripts created by the team behind the original Dynamics 365 release pipelines. See [CREDITS.md](https://github.com/fsilva-jr/D365-Deployment-Notification/blob/main/CREDITS.md).

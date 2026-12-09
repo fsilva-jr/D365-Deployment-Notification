@@ -5,6 +5,8 @@ Azure Pipelines task that sends **deployment started / completed / failed** noti
 User documentation: [overview.md](overview.md) (also the Marketplace page).
 How-to guides: [docs/](docs/README.md).
 
+Credits for the prior work and tools this extension builds on: [CREDITS.md](CREDITS.md).
+
 ## Repository layout
 
 ```

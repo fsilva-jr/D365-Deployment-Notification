@@ -20,39 +20,51 @@ Built for Dynamics 365 Finance & Operations release pipelines, but works with an
 - **Customisable** – default HTML template included; bring your own Handlebars template and subject.
 - **Safe** – a notification problem never fails your deployment; the task completes with a warning instead.
 
-## Quick start (classic release)
+## Quick start – one task, zero configuration
 
-1. **Started** – add the task before the deployment tasks, mode *Started*.
-2. **Finished** – add the task after the deployment tasks, mode *Finished (auto)*, and set **Control options → Run this task → Even if a previous task has failed, even if the deployment was cancelled**.
+1. Create a **variable group** (Pipelines → Library) and link it to your release or pipeline:
+
+   | Variable | Example | Notes |
+   |---|---|---|
+   | `NotifyTo` | `d365-users@contoso.com` | Recipients, `;` or `,` separated |
+   | `NotifyCc` | | Optional |
+   | `NotifyFrom` | `d365admin@contoso.com` | Mailbox used to send (Graph) |
+   | `NotifyTimeZone` | `Australia/Sydney` | IANA time zone. Default: UTC |
+   | `LogoUrl` | `https://…/logo.png` | Optional. PNG or JPG |
+   | `GraphTenantId` | `00000000-…` | Microsoft Entra tenant |
+   | `GraphClientId` | `00000000-…` | App registration with Mail.Send |
+   | `GraphSecretId` | `••••` | **Mark as secret** |
+
+2. Add these variables to each release/stage:
+
+   | Variable | Example |
+   |---|---|
+   | `EnvironmentName` | `PROD` |
+   | `EnvironmentUrl` | `https://contoso.operations.dynamics.com/` |
+   | `Branch` | `main` (optional) |
+
+3. Add **one** *Deployment Notification for Dynamics 365* task at the start of the job, before the deployment tasks. Leave every input at its default.
+
+The task sends **Started** when it runs and **Completed** or **Failed** automatically when the job ends (post-job step). Every input can still be set explicitly; an input whose variable does not exist falls back to its default.
+
+### Two separate tasks (optional)
+
+Prefer explicit steps? Use mode **Started** before the deployment and mode **Finished (auto)** after it, with *Run this task: Even if a previous task has failed, even if the deployment was cancelled* (`condition: always()` in YAML).
 
 ## Quick start (YAML)
 
 ```yaml
+variables:
+- group: D365 Notifications
+- name: EnvironmentName
+  value: PROD
+- name: EnvironmentUrl
+  value: https://contoso.operations.dynamics.com/
+
 steps:
 - task: D365DeploymentNotification@1
-  displayName: Notify deployment started
-  inputs:
-    mode: started
-    channel: graph
-    environmentName: PROD
-    environmentUrl: https://contoso.operations.dynamics.com/
-    branchLabel: $(Branch)            # optional, defaults to the build's source branch
-    timeZone: Australia/Sydney
-    expectedDurationMinutes: 120
-    to: d365-users@contoso.com
-    graphTenantId: $(GraphTenantId)
-    graphClientId: $(GraphClientId)
-    graphClientSecret: $(GraphClientSecret)
-    graphFrom: d365admin@contoso.com
-
+  displayName: Deployment notification
 # ... deployment steps ...
-
-- task: D365DeploymentNotification@1
-  displayName: Notify deployment finished
-  condition: always()
-  inputs:
-    mode: finished
-    # same inputs as above
 ```
 
 ## Microsoft Graph setup

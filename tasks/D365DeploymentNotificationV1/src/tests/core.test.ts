@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { DevOpsClient, formatChangeId, toCollectionUri, toReleaseManagementUri } from '../devops';
-import { resolveBranch, resolveMode } from '../index';
+import { isUnresolvedMacro, resolveBranch, resolveMode } from '../index';
 import { defaultSubject, render, titleFor } from '../render';
 import { buildTeamsCard, splitAddresses } from '../senders';
 import { formatDuration, formatInTimeZone } from '../time';
@@ -32,6 +32,13 @@ describe('mode', () => {
     assert.strictEqual(resolveBranch('DEV', 'Trunk'), 'DEV');
     assert.strictEqual(resolveBranch('', 'Trunk'), 'Trunk');
     assert.strictEqual(resolveBranch('$(Branch)', 'Trunk'), 'Trunk');
+  });
+  it('detects unresolved variable macros', () => {
+    assert.strictEqual(isUnresolvedMacro('$(NotifyTo)'), true);
+    assert.strictEqual(isUnresolvedMacro(' $(GraphTenantId) '), true);
+    assert.strictEqual(isUnresolvedMacro('a@b.com'), false);
+    assert.strictEqual(isUnresolvedMacro('x $(y)'), false);
+    assert.strictEqual(isUnresolvedMacro(''), false);
   });
   it('rejects unknown modes', () => assert.throws(() => resolveMode('bogus', undefined)));
 });

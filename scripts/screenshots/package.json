@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Tools to regenerate the Marketplace screenshots",
+  "dependencies": {
+    "adaptivecards": "^3.0.0",
+    "markdown-it": "^14.0.0"
+  }
+}

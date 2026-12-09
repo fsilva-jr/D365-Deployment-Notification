@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1
+
+- MIT license (`LICENSE`, shown on the Marketplace page).
+- Marked as **Preview** on the Marketplace.
+- Marketplace screenshots with sample data (Contoso), generated from the real template and Teams card by `scripts/screenshots`.
+- How-to 05: publishing on the Marketplace.
+
 ## 1.4.0
 
 - Runs on **Node 24** where the agent supports it (Node 20 kept as fallback). `azure-pipelines-task-lib` 5.x.

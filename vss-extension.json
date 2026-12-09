@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "d365-deployment-notification",
   "publisher": "franciscosilvajr",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "name": "Deployment Notification for Dynamics 365",
   "description": "Send deployment started, completed and failed notifications with the maintenance window, work items and changesets included in the release. Email via Microsoft Graph or SMTP, and Microsoft Teams.",
   "public": false,
@@ -29,6 +29,9 @@
   "content": {
     "details": {
       "path": "overview.md"
+    },
+    "license": {
+      "path": "LICENSE"
     }
   },
   "links": {
@@ -62,6 +65,23 @@
       "properties": {
         "name": "tasks/D365DeploymentNotificationV1"
       }
+    }
+  ],
+  "galleryFlags": [
+    "Preview"
+  ],
+  "screenshots": [
+    {
+      "path": "images/screenshots/1-email-started.png"
+    },
+    {
+      "path": "images/screenshots/2-email-completed.png"
+    },
+    {
+      "path": "images/screenshots/3-email-failed.png"
+    },
+    {
+      "path": "images/screenshots/4-teams-cards.png"
     }
   ]
 }

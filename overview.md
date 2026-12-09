@@ -12,6 +12,20 @@ One task, three notifications:
 
 Built for Dynamics 365 Finance & Operations release pipelines, but works with any classic release or YAML pipeline.
 
+> **Preview** – feedback and issues are welcome on [GitHub](https://github.com/fsilva-jr/D365-Deployment-Notification/issues).
+
+## Screenshots
+
+Email when the deployment starts, completes and fails (default template), and the Teams card. Sample data.
+
+![Deployment started email](images/screenshots/1-email-started.png)
+
+![Deployment completed email](images/screenshots/2-email-completed.png)
+
+![Deployment failed email](images/screenshots/3-email-failed.png)
+
+![Teams cards](images/screenshots/4-teams-cards.png)
+
 ## Features
 
 - **Real maintenance window** – times are taken when the task runs and shown in any IANA time zone, with daylight saving handled (e.g. AEST/AEDT).
@@ -108,3 +122,7 @@ The task has no telemetry. It reads build, release and work item data from your 
 ## Credits
 
 This extension builds on prior work by others, including **Generate Release Notes (Crossplatform)** by Richard Fennell and **Send email through Graph** by GetShifting. See [CREDITS.md](https://github.com/fsilva-jr/D365-Deployment-Notification/blob/main/CREDITS.md).
+
+## License
+
+[MIT](https://github.com/fsilva-jr/D365-Deployment-Notification/blob/main/LICENSE)

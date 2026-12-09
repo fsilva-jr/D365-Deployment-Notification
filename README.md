@@ -15,6 +15,7 @@ Credits for the prior work and tools this extension builds on: [CREDITS.md](CRED
 vss-extension.json                     Extension manifest
 overview.md                            Marketplace page
 images/icon.png                        Extension icon (128x128)
+images/screenshots/                    Marketplace screenshots (sample data)
 tasks/D365DeploymentNotificationV1/
   task.json                            Task definition (inputs, Node 24 + Node 20 handlers)
   src/                                 TypeScript sources
@@ -32,6 +33,8 @@ docs/                                  How-to guides (variable groups, release, 
 CREDITS.md                             Prior work and third-party components
 azure-pipelines.yml                    CI: build, test, package, publish (optional)
 scripts/package.sh                     Local build + package
+scripts/screenshots/                   Regenerates the screenshots with sample data
+LICENSE                                MIT
 ```
 
 ## Build and test
@@ -66,8 +69,8 @@ The `azure-pipelines.yml` pipeline automates steps 2–3 with a Marketplace serv
 3. Marketplace → **Update** with the new `.vsix`.
 4. Existing tasks keep their saved inputs; new input defaults apply only to tasks added after the update.
 
-## Before making the extension public
+## License
 
-- Publisher `franciscosilvajr` must be **verified** to set `"public": true`.
-- Choose a license and add a `LICENSE` file.
-- Add Marketplace screenshots with fictional data.
+[MIT](LICENSE)
+
+Marketplace publishing (versions, Preview, screenshots, going public): [docs/how-to/05-marketplace-publishing.md](docs/how-to/05-marketplace-publishing.md).

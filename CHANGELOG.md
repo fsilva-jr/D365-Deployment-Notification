@@ -1,12 +1,15 @@
 # Changelog
 
+## 1.4.2
+
+- First version published from GitHub Actions with Marketplace Trusted Publishing (`.github/workflows/publish.yml`, OIDC, no PAT). No functional changes.
+
 ## 1.4.1
 
 - MIT license (`LICENSE`, shown on the Marketplace page).
 - Marked as **Preview** on the Marketplace.
 - Marketplace screenshots with sample data (Contoso), generated from the real template and Teams card by `scripts/screenshots`.
 - How-to 05: publishing on the Marketplace.
-- GitHub Actions workflow `publish.yml` with Marketplace Trusted Publishing (OIDC, no PAT).
 
 ## 1.4.0
 

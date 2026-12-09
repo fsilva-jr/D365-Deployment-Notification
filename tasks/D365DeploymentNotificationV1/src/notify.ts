@@ -174,7 +174,17 @@ export async function sendNotification(mode: Mode): Promise<void> {
     case 'teams': {
       const url = requiredInput('teamsWebhookUrl', 'Webhook URL', 'TeamsWebhookUrl');
       tl.setSecret(url);
-      await sendViaTeams(message, url);
+      let credentials;
+      if ((optionalInput('teamsAuth') || 'entraId') === 'entraId') {
+        const secret = requiredInput('graphClientSecret', 'Client secret', 'GraphSecretId');
+        tl.setSecret(secret);
+        credentials = {
+          tenantId: requiredInput('graphTenantId', 'Tenant ID', 'GraphTenantId'),
+          clientId: requiredInput('graphClientId', 'Client ID', 'GraphClientId'),
+          clientSecret: secret
+        };
+      }
+      await sendViaTeams(message, url, credentials);
       break;
     }
     default:

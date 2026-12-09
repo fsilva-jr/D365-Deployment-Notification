@@ -76,7 +76,7 @@ steps:
 
 ## Microsoft Teams setup
 
-Create a Workflows flow **"Post to a channel when a webhook request is received"** and paste its URL in *Webhook URL* (use a secret variable).
+Create a Power Automate flow with the trigger **When a Teams webhook request is received** and the action **Post card in a chat or channel**, and store its URL in the secret variable `TeamsWebhookUrl`. Triggers restricted to your tenant are supported: the task authenticates with the same Entra ID app as Graph email. See [docs/how-to/03-teams.md](https://github.com/fsilva-jr/D365-Deployment-Notification/blob/main/docs/how-to/03-teams.md).
 
 ## Custom templates
 

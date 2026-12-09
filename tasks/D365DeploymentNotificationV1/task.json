@@ -9,8 +9,8 @@
   "author": "MTXN",
   "version": {
     "Major": 1,
-    "Minor": 1,
-    "Patch": 3
+    "Minor": 2,
+    "Patch": 0
   },
   "minimumAgentVersion": "3.232.1",
   "instanceNameFormat": "Deployment notification",
@@ -22,9 +22,9 @@
     },
     {
       "name": "graph",
-      "displayName": "Microsoft Graph (email)",
+      "displayName": "Microsoft Entra ID app (Graph email / Teams authentication)",
       "isExpanded": true,
-      "visibleRule": "channel = graph"
+      "visibleRule": "channel = graph || teamsAuth = entraId"
     },
     {
       "name": "smtp",
@@ -274,6 +274,19 @@
       "groupName": "teams",
       "helpMarkDown": "Workflows (Power Automate) webhook that posts an Adaptive Card to a channel. Use a secret variable.",
       "defaultValue": "$(TeamsWebhookUrl)"
+    },
+    {
+      "name": "teamsAuth",
+      "type": "pickList",
+      "label": "Webhook authentication",
+      "defaultValue": "entraId",
+      "required": false,
+      "groupName": "teams",
+      "options": {
+        "entraId": "Microsoft Entra ID (app registration below)",
+        "none": "None (trigger set to 'Anyone')"
+      },
+      "helpMarkDown": "Use **Microsoft Entra ID** when the flow trigger is set to *Any user in my tenant* or *Specific users in my tenant*. The task gets a token for the Power Automate service with the app registration in the Entra ID group (same Tenant ID / Client ID / Client secret used for Graph email)."
     }
   ],
   "outputVariables": [

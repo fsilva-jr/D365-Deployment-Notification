@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "d365-deployment-notification",
   "publisher": "franciscosilvajr",
-  "version": "1.1.3",
+  "version": "1.2.0",
   "name": "Deployment Notification for Dynamics 365",
   "description": "Send deployment started, completed and failed notifications with the maintenance window, work items and changesets included in the release. Email via Microsoft Graph or SMTP, and Microsoft Teams.",
   "public": false,

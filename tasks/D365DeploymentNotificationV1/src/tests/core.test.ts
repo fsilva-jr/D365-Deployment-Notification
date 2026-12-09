@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { DevOpsClient, formatChangeId, toCollectionUri, toReleaseManagementUri } from '../devops';
 import { isUnresolvedMacro, resolveBranch, resolveMode } from '../index';
 import { defaultSubject, render, titleFor } from '../render';
-import { buildTeamsCard, splitAddresses } from '../senders';
+import { FLOW_SCOPE, buildTeamsCard, sendViaTeams, splitAddresses } from '../senders';
 import { formatDuration, formatInTimeZone } from '../time';
 import { NotificationModel } from '../types';
 
@@ -144,6 +144,24 @@ describe('render', () => {
 
 describe('senders', () => {
   it('splits addresses', () => assert.deepStrictEqual(splitAddresses('a@x.com; b@x.com,, '), ['a@x.com', 'b@x.com']));
+  it('sends an Entra ID token for the Power Automate service to the Teams webhook', async () => {
+    const calls: { url: string; init: any }[] = [];
+    const fake = (async (url: string, init: any) => {
+      calls.push({ url, init });
+      if (url.includes('/oauth2/v2.0/token')) return { ok: true, json: async () => ({ access_token: 'tok' }) } as any;
+      return { ok: true, text: async () => '' } as any;
+    }) as unknown as typeof fetch;
+    await sendViaTeams(render(model('started'), undefined), 'https://flow/hook', { tenantId: 't', clientId: 'c', clientSecret: 's' }, fake);
+    assert.ok(String(calls[0].init.body).includes(encodeURIComponent(FLOW_SCOPE)));
+    assert.strictEqual(calls[1].init.headers.Authorization, 'Bearer tok');
+  });
+  it('calls an anonymous Teams webhook without a token', async () => {
+    const calls: any[] = [];
+    const fake = (async (url: string, init: any) => { calls.push(init); return { ok: true, text: async () => '' } as any; }) as unknown as typeof fetch;
+    await sendViaTeams(render(model('started'), undefined), 'https://flow/hook', undefined, fake);
+    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls[0].headers.Authorization, undefined);
+  });
   it('builds a Teams adaptive card', () => {
     const card: any = buildTeamsCard(render(model('completed'), undefined));
     assert.strictEqual(card.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');

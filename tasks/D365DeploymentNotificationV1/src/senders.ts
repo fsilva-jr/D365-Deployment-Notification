@@ -7,23 +7,29 @@ export function splitAddresses(value: string | undefined): string[] {
   return (value ?? '').split(/[;,]/).map(s => s.trim()).filter(Boolean);
 }
 
+export const GRAPH_SCOPE = 'https://graph.microsoft.com/.default';
+/** Audience of the Power Automate service (public cloud). Note the double slash: the resource itself ends with '/'. */
+export const FLOW_SCOPE = 'https://service.flow.microsoft.com//.default';
+
+export interface AppCredentials { tenantId: string; clientId: string; clientSecret: string; }
+
+/** Client-credentials token for an Entra ID app registration. */
+export async function getAppToken(c: AppCredentials, scope: string, fetcher: Fetcher = fetch): Promise<string> {
+  const res = await fetcher(`https://login.microsoftonline.com/${encodeURIComponent(c.tenantId)}/oauth2/v2.0/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, scope, grant_type: 'client_credentials' }).toString()
+  });
+  if (!res.ok) throw new Error(`Entra ID token request for '${scope}' failed: ${res.status} ${await res.text()}`);
+  return ((await res.json()) as { access_token: string }).access_token;
+}
+
 export interface GraphOptions { tenantId: string; clientId: string; clientSecret: string; from: string; to: string[]; cc: string[]; }
 
 export async function sendViaGraph(msg: Message, o: GraphOptions, fetcher: Fetcher = fetch): Promise<void> {
   if (o.to.length === 0) throw new Error("'To' is required for email notifications.");
 
-  const tokenRes = await fetcher(`https://login.microsoftonline.com/${encodeURIComponent(o.tenantId)}/oauth2/v2.0/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: o.clientId,
-      client_secret: o.clientSecret,
-      scope: 'https://graph.microsoft.com/.default',
-      grant_type: 'client_credentials'
-    }).toString()
-  });
-  if (!tokenRes.ok) throw new Error(`Microsoft Graph token request failed: ${tokenRes.status} ${await tokenRes.text()}`);
-  const token = ((await tokenRes.json()) as { access_token: string }).access_token;
+  const token = await getAppToken(o, GRAPH_SCOPE, fetcher);
 
   const recipients = (list: string[]) => list.map(address => ({ emailAddress: { address } }));
   const sendRes = await fetcher(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(o.from)}/sendMail`, {
@@ -92,10 +98,17 @@ export function buildTeamsCard(msg: Message): unknown {
   };
 }
 
-export async function sendViaTeams(msg: Message, webhookUrl: string, fetcher: Fetcher = fetch): Promise<void> {
+/**
+ * Posts to a Teams webhook (Power Automate "When a Teams webhook request is received").
+ * With credentials, the request carries an Entra ID token for the Power Automate service, as required by
+ * the trigger's "Any user in my tenant" / "Specific users in my tenant" options.
+ */
+export async function sendViaTeams(msg: Message, webhookUrl: string, credentials?: AppCredentials, fetcher: Fetcher = fetch): Promise<void> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (credentials) headers.Authorization = `Bearer ${await getAppToken(credentials, FLOW_SCOPE, fetcher)}`;
   const res = await fetcher(webhookUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(buildTeamsCard(msg))
   });
   if (!res.ok) throw new Error(`Teams webhook failed: ${res.status} ${await res.text()}`);

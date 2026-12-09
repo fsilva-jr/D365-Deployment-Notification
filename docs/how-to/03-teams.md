@@ -69,6 +69,7 @@ The *Webhook URL* input defaults to `$(TeamsWebhookUrl)`; the Entra ID inputs de
 |---|---|
 | `Teams webhook failed: 401` / `403` | Trigger requires authentication: set *Webhook authentication* = Microsoft Entra ID. With *Specific users*, check the service principal Object ID |
 | `Entra ID token request … failed` | Wrong tenant/client ID or expired client secret |
+| Warning `'Webhook URL' is empty` and the Key Vault step logs only `Downloading secret value for: GraphSecretId.` | `TeamsWebhookUrl` exists in **another** linked group too (for example an empty variable left in the customer group). That definition wins and the Key Vault group does not download the secret. Keep the name in one group only and create a **new** release |
 | `Teams webhook failed: 400` | The flow's *Adaptive Card* field does not use `triggerBody()?['attachments']?[0]?['content']` |
 | Flow runs but nothing is posted | The flow owner is not a member of the chat/channel, or the flow's Teams connection expired (password change / MFA). Open the flow run history |
 | Cannot post in a private channel | The Flow bot cannot post in private channels; use a standard channel or a group chat |

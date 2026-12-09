@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { DevOpsClient, formatChangeId, toCollectionUri, toReleaseManagementUri } from '../devops';
-import { resolveMode } from '../index';
+import { resolveBranch, resolveMode } from '../index';
 import { defaultSubject, render, titleFor } from '../render';
 import { buildTeamsCard, splitAddresses } from '../senders';
 import { formatDuration, formatInTimeZone } from '../time';
@@ -27,6 +27,11 @@ describe('mode', () => {
     assert.strictEqual(resolveMode('finished', 'Failed'), 'failed');
     assert.strictEqual(resolveMode('finished', 'Canceled'), 'failed');
     assert.strictEqual(resolveMode('started', 'Failed'), 'started');
+  });
+  it('resolves the branch label', () => {
+    assert.strictEqual(resolveBranch('DEV', 'Trunk'), 'DEV');
+    assert.strictEqual(resolveBranch('', 'Trunk'), 'Trunk');
+    assert.strictEqual(resolveBranch('$(Branch)', 'Trunk'), 'Trunk');
   });
   it('rejects unknown modes', () => assert.throws(() => resolveMode('bogus', undefined)));
 });

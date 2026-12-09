@@ -10,7 +10,7 @@
   "version": {
     "Major": 1,
     "Minor": 0,
-    "Patch": 2
+    "Patch": 3
   },
   "minimumAgentVersion": "3.232.1",
   "instanceNameFormat": "Deployment notification: $(mode)",
@@ -80,6 +80,14 @@
       "label": "Environment URL",
       "required": false,
       "helpMarkDown": "e.g. `https://contoso.operations.dynamics.com/`"
+    },
+    {
+      "name": "branchLabel",
+      "type": "string",
+      "label": "Branch label",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Optional. Branch shown in the notification, e.g. `$(Branch)`. Defaults to the build's source branch (`Build.SourceBranchName`)."
     },
     {
       "name": "timeZone",

@@ -18,6 +18,13 @@ export function resolveMode(input: string, jobStatus: string | undefined): Mode 
   throw new Error(`Unknown notification mode '${input}'.`);
 }
 
+/** Explicit label wins; otherwise the build's source branch. Unresolved macros like '$(Branch)' are ignored. */
+export function resolveBranch(label: string | undefined, sourceBranchName: string): string {
+  const value = (label ?? '').trim();
+  if (value && !/^\$\(.+\)$/.test(value)) return value;
+  return sourceBranchName;
+}
+
 function toInt(value: string | undefined, fallback: number): number {
   const n = parseInt(value ?? '', 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -89,7 +96,7 @@ async function run(): Promise<void> {
     environmentUrl: tl.getInput('environmentUrl') ?? '',
     logoUrl: tl.getInput('logoUrl') ?? '',
     buildNumber: variable('Build.BuildNumber'),
-    branch: variable('Build.SourceBranchName'),
+    branch: resolveBranch(tl.getInput('branchLabel'), variable('Build.SourceBranchName')),
     releaseName: variable('Release.ReleaseName') || variable('Build.DefinitionName'),
     releaseUrl: variable('Release.ReleaseWebURL') || buildResultsUrl(),
     requestedFor: variable('Release.RequestedFor') || variable('Build.RequestedFor'),

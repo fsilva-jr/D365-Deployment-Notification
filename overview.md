@@ -36,6 +36,7 @@ steps:
     channel: graph
     environmentName: PROD
     environmentUrl: https://contoso.operations.dynamics.com/
+    branchLabel: $(Branch)            # optional, defaults to the build's source branch
     timeZone: Australia/Sydney
     expectedDurationMinutes: 120
     to: d365-users@contoso.com

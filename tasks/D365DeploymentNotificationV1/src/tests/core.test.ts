@@ -43,6 +43,7 @@ describe('devops helpers', () => {
   });
   it('formats change ids', () => {
     assert.strictEqual(formatChangeId('1707', 'TfsVersionControl'), 'C1707');
+    assert.strictEqual(formatChangeId('C1709', 'TfsVersionControl'), 'C1709');
     assert.strictEqual(formatChangeId('a1b2c3d4e5f6', 'TfsGit'), 'a1b2c3d4');
   });
 
@@ -75,6 +76,7 @@ describe('devops helpers', () => {
     const client = new DevOpsClient({ collectionUri: 'https://dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 1, releaseDefinitionEnvironmentId: 1 }, fake);
     const notes = await client.getReleaseNotes(true, 200, true, true);
     assert.strictEqual(notes.changes.length + notes.workItems.length, 0);
+    assert.strictEqual(notes.isRedeploy, true);
   });
 });
 
@@ -86,7 +88,7 @@ function model(mode: 'started' | 'completed' | 'failed'): NotificationModel {
     buildNumber: '26.12.09.1', branch: 'PROD', releaseName: 'Deploy-1', releaseUrl: 'https://r', requestedFor: 'Dev', reason: 'Manual',
     startTime: 'S', expectedEndTime: 'E', endTime: 'F', duration: '0h 10m', includeWorkItems: true, includeChanges: true,
     workItems: [{ id: 1, type: 'Bug', title: '<script>x</script>', state: 'Done', url: 'https://w/1' }],
-    changes: [], workItemsTruncated: false, changesTruncated: false, releaseNotesError: ''
+    changes: [], workItemsTruncated: false, changesTruncated: false, releaseNotesError: '', isRedeploy: false
   };
 }
 
@@ -100,6 +102,16 @@ describe('render', () => {
     assert.ok(msg.html.includes('Expected end by (latest): <strong>E</strong>'));
     assert.ok(msg.html.includes('&lt;script&gt;'));
     assert.ok(!msg.html.includes('<script>'));
+  });
+  it('explains a redeployment instead of listing nothing', () => {
+    const m = model('completed'); m.workItems = []; m.isRedeploy = true;
+    const html = render(m, undefined).html;
+    assert.ok(html.includes('Redeployment: build 26.12.09.1'));
+    assert.ok(!html.includes('No work items'));
+  });
+  it('links changes when a url is available', () => {
+    const m = model('completed'); m.changes = [{ id: 'C1', displayId: 'C1', message: 'm', author: 'a', url: 'https://c/1' }];
+    assert.ok(render(m, undefined).html.includes('<a href="https://c/1">C1</a>'));
   });
   it('shows only the error when release notes could not be retrieved', () => {
     const m = model('completed'); m.workItems = []; m.releaseNotesError = 'boom';

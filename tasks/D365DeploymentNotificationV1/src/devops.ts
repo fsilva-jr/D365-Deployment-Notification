@@ -16,6 +16,7 @@ export interface ReleaseNotes {
   workItemsTruncated: boolean;
   changesTruncated: boolean;
   baselineBuildId?: number;
+  isRedeploy: boolean;
 }
 
 type Fetcher = typeof fetch;
@@ -44,7 +45,7 @@ export function toReleaseManagementUri(collectionUri: string): string {
 }
 
 export function formatChangeId(id: string, type: string | undefined): string {
-  if (type && /tfsversioncontrol/i.test(type)) return `C${id}`;
+  if (type && /tfsversioncontrol/i.test(type)) return /^c/i.test(id) ? id.toUpperCase() : `C${id}`;
   return id.length > 8 ? id.substring(0, 8) : id;
 }
 
@@ -103,7 +104,7 @@ export class DevOpsClient {
     let baselineBuildId: number | undefined;
     if (useBaseline) baselineBuildId = await this.getBaselineBuildId();
     if (baselineBuildId === toBuildId) {
-      return { workItems: [], changes: [], workItemsTruncated: false, changesTruncated: false, baselineBuildId };
+      return { workItems: [], changes: [], workItemsTruncated: false, changesTruncated: false, baselineBuildId, isRedeploy: true };
     }
 
     const top = maxItems + 1;
@@ -138,7 +139,7 @@ export class DevOpsClient {
       workItems = await this.getWorkItems(ids);
     }
 
-    return { workItems, changes, workItemsTruncated, changesTruncated, baselineBuildId };
+    return { workItems, changes, workItemsTruncated, changesTruncated, baselineBuildId, isRedeploy: false };
   }
 
   private async getWorkItems(ids: number[]): Promise<WorkItemInfo[]> {

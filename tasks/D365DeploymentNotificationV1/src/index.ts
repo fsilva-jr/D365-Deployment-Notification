@@ -51,7 +51,7 @@ async function run(): Promise<void> {
   // --- Work items and changes ----------------------------------------------------------------
   const includeWorkItems = tl.getBoolInput('includeWorkItems');
   const includeChanges = tl.getBoolInput('includeChanges');
-  let notes = { workItems: [] as NotificationModel['workItems'], changes: [] as NotificationModel['changes'], workItemsTruncated: false, changesTruncated: false };
+  let notes = { workItems: [] as NotificationModel['workItems'], changes: [] as NotificationModel['changes'], workItemsTruncated: false, changesTruncated: false, isRedeploy: false };
   let releaseNotesError = '';
   if (mode !== 'failed' && (includeWorkItems || includeChanges)) {
     try {
@@ -67,7 +67,8 @@ async function run(): Promise<void> {
         primaryArtifactAlias: variable('Release.PrimaryArtifactSourceAlias') || undefined
       });
       const useBaseline = (tl.getInput('baseline') ?? 'lastSuccessfulDeployment') === 'lastSuccessfulDeployment';
-      notes = await client.getReleaseNotes(useBaseline, toInt(tl.getInput('maxItems'), 200), includeWorkItems, includeChanges);
+      const result = await client.getReleaseNotes(useBaseline, toInt(tl.getInput('maxItems'), 200), includeWorkItems, includeChanges);
+      notes = { workItems: result.workItems, changes: result.changes, workItemsTruncated: result.workItemsTruncated, changesTruncated: result.changesTruncated, isRedeploy: result.isRedeploy };
       console.log(`Work items: ${notes.workItems.length}, changes: ${notes.changes.length}`);
     } catch (err) {
       releaseNotesError = (err as Error).message;

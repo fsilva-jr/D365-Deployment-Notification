@@ -35,6 +35,8 @@
       {{else}}
         {{#if releaseNotesError}}
         <p style="border-top:1px solid #cccccc;padding-top:8px;"><em>Work items and changes could not be retrieved: {{releaseNotesError}}</em></p>
+        {{else if isRedeploy}}
+        <p style="border-top:1px solid #cccccc;padding-top:8px;"><em>Redeployment: build {{buildNumber}} is the same build as the last successful deployment to this environment, so there are no new work items or changes.</em></p>
         {{else}}
         {{#if includeWorkItems}}
         <p style="border-top:1px solid #cccccc;padding-top:8px;"><strong>Work items ({{workItems.length}}{{#if workItemsTruncated}}+{{/if}})</strong></p>
@@ -45,7 +47,7 @@
         {{#if includeChanges}}
         <p><strong>Changes ({{changes.length}}{{#if changesTruncated}}+{{/if}})</strong></p>
         {{#if changes.length}}
-        <ul>{{#each changes}}<li><strong>{{displayId}}</strong> &ndash; {{message}} <em>({{author}})</em></li>{{/each}}</ul>
+        <ul>{{#each changes}}<li><strong>{{#if url}}<a href="{{url}}">{{displayId}}</a>{{else}}{{displayId}}{{/if}}</strong> &ndash; {{message}} <em>({{author}})</em></li>{{/each}}</ul>
         {{else}}<p><em>No changes since the previous deployment.</em></p>{{/if}}
         {{/if}}
         {{/if}}

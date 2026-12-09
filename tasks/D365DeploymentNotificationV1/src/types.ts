@@ -43,6 +43,7 @@ export interface NotificationModel {
   workItemsTruncated: boolean;
   changesTruncated: boolean;
   releaseNotesError: string;
+  isRedeploy: boolean;
 }
 
 export interface Message {

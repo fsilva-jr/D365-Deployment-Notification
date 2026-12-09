@@ -6,7 +6,7 @@ This extension builds on ideas, tools and work created by other people. They des
 
 - **Generate Release Notes (Crossplatform)** by **Richard Fennell** (Black Marble) – Azure DevOps extension used in the release pipelines this project started from to build the list of work items and changesets included in a release. Its approach (comparing releases and rendering a Handlebars template) inspired the release notes in this extension.
   <https://marketplace.visualstudio.com/items?itemName=richardfennellBM.BM-VSTS-XplatGenerateReleaseNotes> · <https://github.com/rfennell/AzurePipelines>
-- **The original deployment notification email and release scripts** – the "Environment Downtime Notification" layout (header, *What's happening?*, *Who does this affect?*, *Actions required by you*) and the release scripts that fed it were created by the project team that set up the original Dynamics 365 release pipelines. The default template of this extension keeps that structure.
+- **The release scripts of the original pipelines** – the scripts that collected release data for the notifications were created by the project team that set up the original Dynamics 365 release pipelines.
 - **The email task previously used in those pipelines** to send the notifications through Microsoft Graph.
 
 ## Tools and documentation from Microsoft
@@ -25,6 +25,7 @@ This extension builds on ideas, tools and work created by other people. They des
 
 ## Development
 
-This extension was designed and tested by Francisco Silva (MTXN) and written with the assistance of **Claude** (Anthropic), as noted in the commit history.
+- The **"Environment Downtime Notification" email layout** (header, *What's happening?*, *Who does this affect?*, *Actions required by you*), which the default template keeps, was created by Francisco Silva with the assistance of **Perplexity** (AI).
+- This extension was designed and tested by Francisco Silva (MTXN) and written with the assistance of **Claude** (Anthropic), as noted in the commit history.
 
 If you recognise your work here and would like it credited differently, please open an issue.

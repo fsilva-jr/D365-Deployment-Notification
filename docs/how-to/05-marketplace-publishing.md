@@ -23,9 +23,9 @@ Change the version in **both** files:
 ./scripts/package.sh          # tests, prunes dev dependencies, creates out/<publisher>.<id>-<version>.vsix
 ```
 
-`package.sh` removes dev dependencies from `node_modules`. Run `npm ci` in the task folder before working on the code again.
+`package.sh` packages without dev dependencies and restores them at the end.
 
-## Step 3 – Update the extension
+## Step 3 – Update the extension (manual)
 
 1. <https://marketplace.visualstudio.com/manage> → publisher `franciscosilvajr`.
 2. Extension → **⋯ → Update** → select the `.vsix`.
@@ -33,6 +33,46 @@ Change the version in **both** files:
 4. Organizations that already share and install the extension get the new version automatically.
 
 Existing tasks in pipelines keep their saved inputs. New input defaults apply only to tasks added after the update. In classic releases, **create a new release** to use changed variables.
+
+## Step 3 (alternative) – Publish from GitHub Actions with Trusted Publishing
+
+Trusted Publishing lets GitHub Actions publish without a personal access token (PAT) or any stored secret. The workflow `.github/workflows/publish.yml` asks GitHub for an OIDC token, the Marketplace exchanges it for a credential valid for 15 minutes, and `tfx-cli` publishes with that credential.
+
+### 3.1 Create the policy in the Marketplace
+
+<https://marketplace.visualstudio.com/manage> → publisher → **Trusted Publishing** → **Create**:
+
+| Field | Value | Why |
+|---|---|---|
+| Policy name | `GitHub Actions - publish.yml` | Any label |
+| Provider | GitHub Actions | |
+| Repository owner | `fsilva-jr` | GitHub user that owns the repository (not the email) |
+| Repository | `D365-Deployment-Notification` | Repository name without the owner |
+| Workflow | `publish.yml` | File name only, without `.github/workflows/` |
+| Environment | `marketplace` | Must match `environment:` in the workflow. Only jobs in that GitHub environment can publish |
+
+### 3.2 Create the GitHub environment
+
+GitHub → repository → **Settings → Environments → New environment** → `marketplace`.
+
+Optional: **Required reviewers** (yourself) so every publish waits for an approval, and **Deployment branches and tags** limited to `main` and tags `v*`.
+
+### 3.3 Publish
+
+1. Bump the versions (Step 1), commit and push to `main`.
+2. Either push a tag `vX.Y.Z` equal to the version, or run **Actions → Publish extension → Run workflow** (optionally with organizations to share with).
+3. The workflow checks that both versions match (and the tag, if any), runs the tests, packages, gets the Marketplace credential and publishes. The `.vsix` is kept as a run artifact.
+
+```bash
+git tag v1.4.1 && git push origin v1.4.1
+```
+
+Notes:
+
+- `tfx-cli` has no `--oidc` option, so the workflow does the token exchange itself (the same exchange `vsce publish --oidc` does) and passes the credential to `tfx` as a token. The credential is masked in the logs.
+- Each OIDC token can be exchanged only once and the credential expires after 15 minutes: the exchange runs right before publishing.
+- A Trusted Publishing policy for a **private** repository must be used within 48 hours of being created; the first successful exchange activates it permanently.
+- Error `Marketplace token exchange failed`: compare owner, repository, workflow file name and environment in the policy with the workflow run.
 
 ## Marketplace page
 

@@ -6,6 +6,7 @@
 - Marked as **Preview** on the Marketplace.
 - Marketplace screenshots with sample data (Contoso), generated from the real template and Teams card by `scripts/screenshots`.
 - How-to 05: publishing on the Marketplace.
+- GitHub Actions workflow `publish.yml` with Marketplace Trusted Publishing (OIDC, no PAT).
 
 ## 1.4.0
 

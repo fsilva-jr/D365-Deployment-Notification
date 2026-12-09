@@ -1,0 +1,80 @@
+# Publishes the extension to the Visual Studio Marketplace with Trusted Publishing (GitHub OIDC).
+# No PAT or secret is stored: GitHub issues an OIDC token, the Marketplace exchanges it for a
+# credential valid for 15 minutes, and tfx-cli publishes with it.
+#
+# Marketplace policy (publisher -> Trusted Publishing):
+#   Repository owner: fsilva-jr   Repository: D365-Deployment-Notification
+#   Workflow: publish.yml         Environment: marketplace
+#
+# Run: Actions -> Publish extension -> Run workflow, or push a tag vX.Y.Z matching vss-extension.json.
+
+name: Publish extension
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      shareWith:
+        description: 'Organizations to share the private extension with (space separated, optional)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write          # lets the job request a GitHub OIDC token
+    env:
+      PUBLISHER: franciscosilvajr
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check versions
+        run: |
+          ext=$(jq -r .version vss-extension.json)
+          task=$(jq -r '"\(.version.Major).\(.version.Minor).\(.version.Patch)"' tasks/D365DeploymentNotificationV1/task.json)
+          echo "Extension $ext, task $task"
+          [ "$ext" = "$task" ] || { echo "::error::vss-extension.json ($ext) and task.json ($task) versions differ"; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$ext" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version $ext"; exit 1
+          fi
+
+      - name: Build, test and package
+        run: ./scripts/package.sh
+
+      - name: Get Marketplace credential (OIDC)
+        id: oidc
+        run: |
+          oidc=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=marketplace.visualstudio.com" | jq -r .value)
+          cred=$(curl -sSf -X POST "https://marketplace.visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1" \
+            -H "Authorization: FederatedToken $oidc" -H "Content-Type: application/json" -H "Accept: application/json" \
+            -d "{\"publisherName\":\"$PUBLISHER\"}" | jq -r .credential)
+          [ -n "$cred" ] && [ "$cred" != "null" ] || { echo "::error::Marketplace token exchange failed. Check the Trusted Publishing policy."; exit 1; }
+          echo "::add-mask::$cred"
+          echo "credential=$cred" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        env:
+          MARKETPLACE_CREDENTIAL: ${{ steps.oidc.outputs.credential }}
+          SHARE_WITH: ${{ github.event.inputs.shareWith }}
+        run: |
+          vsix=$(ls out/*.vsix | sort -V | tail -1)
+          echo "Publishing $vsix"
+          share=""; [ -n "$SHARE_WITH" ] && share="--share-with $SHARE_WITH"
+          npx -y tfx-cli extension publish --vsix "$vsix" --auth-type pat -t "$MARKETPLACE_CREDENTIAL" $share --no-wait-validation
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: out/*.vsix

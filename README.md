@@ -32,6 +32,7 @@ tasks/D365DeploymentNotificationV1/
 docs/                                  How-to guides (variable groups, release, Teams, LCS)
 CREDITS.md                             Prior work and third-party components
 azure-pipelines.yml                    CI: build, test, package, publish (optional)
+.github/workflows/publish.yml          Publish via GitHub Actions + Marketplace Trusted Publishing
 scripts/package.sh                     Local build + package
 scripts/screenshots/                   Regenerates the screenshots with sample data
 LICENSE                                MIT

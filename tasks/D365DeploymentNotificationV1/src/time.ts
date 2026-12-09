@@ -42,6 +42,7 @@ export function formatInTimeZone(date: Date, timeZone: string, locale = 'en-AU')
 /** Formats a duration as e.g. "1h 05m". */
 export function formatDuration(start: Date, end: Date): string {
   const totalMinutes = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+  if (totalMinutes === 0) return '< 1m';
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return `${hours}h ${minutes.toString().padStart(2, '0')}m`;

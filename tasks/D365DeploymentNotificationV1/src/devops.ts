@@ -20,9 +20,21 @@ export interface ReleaseNotes {
 
 type Fetcher = typeof fetch;
 
+/**
+ * In classic release jobs System.CollectionUri points to the Release Management host
+ * (https://vsrm.dev.azure.com/org/). Build and work item APIs live on the main host.
+ */
+export function toCollectionUri(uri: string): string {
+  const u = uri.endsWith('/') ? uri : uri + '/';
+  if (u.startsWith('https://vsrm.dev.azure.com/')) return u.replace('https://vsrm.dev.azure.com/', 'https://dev.azure.com/');
+  const m = u.match(/^https:\/\/([^./]+)\.vsrm\.visualstudio\.com\/(.*)$/);
+  if (m) return `https://${m[1]}.visualstudio.com/${m[2]}`;
+  return u;
+}
+
 /** Release Management lives on a separate host (vsrm). */
 export function toReleaseManagementUri(collectionUri: string): string {
-  const uri = collectionUri.endsWith('/') ? collectionUri : collectionUri + '/';
+  const uri = toCollectionUri(collectionUri);
   if (uri.startsWith('https://dev.azure.com/')) {
     return uri.replace('https://dev.azure.com/', 'https://vsrm.dev.azure.com/');
   }
@@ -41,7 +53,8 @@ export class DevOpsClient {
   private readonly rmBase: string;
 
   constructor(private readonly ctx: DevOpsContext, private readonly fetcher: Fetcher = fetch) {
-    const c = ctx.collectionUri.endsWith('/') ? ctx.collectionUri : ctx.collectionUri + '/';
+    ctx.collectionUri = toCollectionUri(ctx.collectionUri);
+    const c = ctx.collectionUri;
     this.base = `${c}${encodeURIComponent(ctx.projectId)}`;
     this.rmBase = `${toReleaseManagementUri(c)}${encodeURIComponent(ctx.projectId)}`;
   }

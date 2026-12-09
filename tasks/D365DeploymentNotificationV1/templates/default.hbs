@@ -33,6 +33,9 @@
       {{#if isFailed}}
       <p>See the {{#if releaseUrl}}<a href="{{releaseUrl}}">release logs</a>{{else}}pipeline logs{{/if}} for details.</p>
       {{else}}
+        {{#if releaseNotesError}}
+        <p style="border-top:1px solid #cccccc;padding-top:8px;"><em>Work items and changes could not be retrieved: {{releaseNotesError}}</em></p>
+        {{else}}
         {{#if includeWorkItems}}
         <p style="border-top:1px solid #cccccc;padding-top:8px;"><strong>Work items ({{workItems.length}}{{#if workItemsTruncated}}+{{/if}})</strong></p>
         {{#if workItems.length}}
@@ -45,7 +48,7 @@
         <ul>{{#each changes}}<li><strong>{{displayId}}</strong> &ndash; {{message}} <em>({{author}})</em></li>{{/each}}</ul>
         {{else}}<p><em>No changes since the previous deployment.</em></p>{{/if}}
         {{/if}}
-        {{#if releaseNotesError}}<p><em>Release notes unavailable: {{releaseNotesError}}</em></p>{{/if}}
+        {{/if}}
       {{/if}}
     </td>
   </tr>

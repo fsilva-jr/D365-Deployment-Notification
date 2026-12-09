@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { DevOpsClient, formatChangeId, toReleaseManagementUri } from '../devops';
+import { DevOpsClient, formatChangeId, toCollectionUri, toReleaseManagementUri } from '../devops';
 import { resolveMode } from '../index';
 import { defaultSubject, render, titleFor } from '../render';
 import { buildTeamsCard, splitAddresses } from '../senders';
@@ -16,7 +16,7 @@ describe('time', () => {
   });
   it('formats durations', () => {
     assert.strictEqual(formatDuration(new Date('2026-01-01T00:00:00Z'), new Date('2026-01-01T01:05:20Z')), '1h 05m');
-    assert.strictEqual(formatDuration(new Date('2026-01-01T01:00:00Z'), new Date('2026-01-01T00:00:00Z')), '0h 00m');
+    assert.strictEqual(formatDuration(new Date('2026-01-01T01:00:00Z'), new Date('2026-01-01T00:00:00Z')), '< 1m');
   });
 });
 
@@ -36,6 +36,11 @@ describe('devops helpers', () => {
     assert.strictEqual(toReleaseManagementUri('https://dev.azure.com/org/'), 'https://vsrm.dev.azure.com/org/');
     assert.strictEqual(toReleaseManagementUri('https://org.visualstudio.com/'), 'https://org.vsrm.visualstudio.com/');
   });
+  it('normalises the release management collection uri', () => {
+    assert.strictEqual(toCollectionUri('https://vsrm.dev.azure.com/org/'), 'https://dev.azure.com/org/');
+    assert.strictEqual(toCollectionUri('https://org.vsrm.visualstudio.com/'), 'https://org.visualstudio.com/');
+    assert.strictEqual(toReleaseManagementUri('https://vsrm.dev.azure.com/org/'), 'https://vsrm.dev.azure.com/org/');
+  });
   it('formats change ids', () => {
     assert.strictEqual(formatChangeId('1707', 'TfsVersionControl'), 'C1707');
     assert.strictEqual(formatChangeId('a1b2c3d4e5f6', 'TfsGit'), 'a1b2c3d4');
@@ -53,12 +58,14 @@ describe('devops helpers', () => {
       throw new Error('unexpected ' + url);
     }) as unknown as typeof fetch;
 
-    const client = new DevOpsClient({ collectionUri: 'https://dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 93, releaseDefinitionEnvironmentId: 1 }, fake);
+    const client = new DevOpsClient({ collectionUri: 'https://vsrm.dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 93, releaseDefinitionEnvironmentId: 1 }, fake);
     const notes = await client.getReleaseNotes(true, 200, true, true);
 
     assert.strictEqual(notes.baselineBuildId, 100);
     assert.ok(calls.some(c => c.startsWith('GET https://vsrm.dev.azure.com/org/p1/_apis/release/deployments')));
-    assert.ok(calls.some(c => c.includes('fromBuildId=100&toBuildId=120')));
+    assert.ok(calls.some(c => c.startsWith('GET https://dev.azure.com/org/p1/_apis/build/changes?fromBuildId=100&toBuildId=120')));
+    assert.ok(calls.some(c => c.startsWith('GET https://dev.azure.com/org/p1/_apis/build/workitems?fromBuildId=100&toBuildId=120')));
+    assert.ok(calls.some(c => c.startsWith('POST https://dev.azure.com/org/p1/_apis/wit/workitemsbatch')));
     assert.deepStrictEqual(notes.changes[0], { id: '1707', displayId: 'C1707', message: 'Fix', author: 'Dev', url: undefined });
     assert.strictEqual(notes.workItems[0].url, 'https://dev.azure.com/org/p1/_workitems/edit/42');
   });
@@ -93,6 +100,12 @@ describe('render', () => {
     assert.ok(msg.html.includes('Expected end by (latest): <strong>E</strong>'));
     assert.ok(msg.html.includes('&lt;script&gt;'));
     assert.ok(!msg.html.includes('<script>'));
+  });
+  it('shows only the error when release notes could not be retrieved', () => {
+    const m = model('completed'); m.workItems = []; m.releaseNotesError = 'boom';
+    const html = render(m, undefined).html;
+    assert.ok(html.includes('could not be retrieved: boom'));
+    assert.ok(!html.includes('No work items'));
   });
   it('renders completed with duration and failed without release notes', () => {
     assert.ok(render(model('completed'), undefined).html.includes('Duration: <strong>0h 10m</strong>'));

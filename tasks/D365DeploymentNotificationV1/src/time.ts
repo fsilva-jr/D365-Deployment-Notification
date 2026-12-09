@@ -3,11 +3,13 @@
  * so daylight saving time is handled automatically (e.g. AEST/AEDT).
  */
 
-export function assertTimeZone(timeZone: string): void {
+/** True when the runtime accepts the IANA time zone name. */
+export function isValidTimeZone(timeZone: string): boolean {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone }).format(new Date());
+    return true;
   } catch {
-    throw new Error(`Invalid time zone '${timeZone}'. Use an IANA name such as 'Australia/Sydney'.`);
+    return false;
   }
 }
 

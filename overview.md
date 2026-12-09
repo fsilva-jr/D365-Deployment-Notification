@@ -16,9 +16,11 @@ Built for Dynamics 365 Finance & Operations release pipelines, but works with an
 
 - **Real maintenance window** – times are taken when the task runs and shown in any IANA time zone, with daylight saving handled (e.g. AEST/AEDT).
 - **Release notes built in** – work items (type, id, title, state, link) and changesets/commits since the **last successful deployment to the same stage**. No extra release-notes task or script needed.
-- **Email via Microsoft Graph or SMTP**, or an **Adaptive Card in Microsoft Teams**.
+- **Email and/or Microsoft Teams** – email via Microsoft Graph or SMTP, an Adaptive Card in a Teams chat or channel, or both from the same task. Teams webhooks restricted to your tenant are supported (Microsoft Entra ID authentication).
+- **One task** – the post-job step sends Completed or Failed automatically, even when an earlier task fails.
+- **Classic releases and YAML** – Power Platform (Unified/PPAC) and LCS deployments alike.
 - **Customisable** – default HTML template included; bring your own Handlebars template and subject.
-- **Safe** – a notification problem never fails your deployment; the task completes with a warning instead.
+- **Safe** – a notification problem never fails your deployment or marks it partially succeeded; the task logs a warning instead.
 
 ## Quick start – one task, zero configuration
 
@@ -72,7 +74,7 @@ steps:
 1. Register an app in Microsoft Entra ID.
 2. Add the **Mail.Send** *application* permission for Microsoft Graph and grant admin consent.
 3. Recommended: restrict the app to the sender mailbox with an Exchange Online application access policy.
-4. Store the client secret in a secret pipeline variable or variable group.
+4. Store the client secret in a secret pipeline variable or a Key Vault–linked variable group (`GraphSecretId`).
 
 ## Microsoft Teams setup
 
@@ -82,7 +84,7 @@ Create a Power Automate flow with the trigger **When a Teams webhook request is 
 
 The template is [Handlebars](https://handlebarsjs.com/). Available fields:
 
-`mode`, `isStarted`, `isCompleted`, `isFailed`, `title`, `accentColor`, `environmentName`, `environmentUrl`, `logoUrl`, `buildNumber`, `branch`, `releaseName`, `releaseUrl`, `requestedFor`, `reason`, `startTime`, `expectedEndTime`, `endTime`, `duration`, `workItems[]` (`id`, `type`, `title`, `state`, `url`), `changes[]` (`displayId`, `message`, `author`), `workItemsTruncated`, `changesTruncated`, `releaseNotesError`.
+`mode`, `isStarted`, `isCompleted`, `isFailed`, `title`, `accentColor`, `environmentName`, `environmentUrl`, `logoUrl`, `buildNumber`, `branch`, `releaseName`, `releaseUrl`, `requestedFor`, `reason`, `startTime`, `expectedEndTime`, `endTime`, `duration`, `workItems[]` (`id`, `type`, `title`, `state`, `url`), `changes[]` (`displayId`, `message`, `author`), `workItemsTruncated`, `changesTruncated`, `releaseNotesError`, `isRedeploy`.
 
 The same fields can be used in the *Subject* input, e.g. `{{environmentName}} deployment {{mode}} - {{buildNumber}}`.
 
@@ -94,6 +96,14 @@ The task reads builds, releases and work items with the job access token. The pr
 
 - Use a PNG or JPG logo: Outlook does not display SVG images.
 - Logging the start time relies on the *Started* and *Finished* tasks running in the same job.
+- Classic releases: variables are captured when the release is created. After changing a variable group, create a new release.
+- YAML pipelines have no "last successful deployment to the stage", so work items and changes are those of the current build.
+- Tested on Azure DevOps Services. Azure DevOps Server is not tested.
+- Agents: runs on Node 24 where the agent supports it, otherwise Node 20.
+
+## Privacy
+
+The task has no telemetry. It reads build, release and work item data from your Azure DevOps organization with the job access token and sends the message only to the channels you configure (Microsoft Graph, your SMTP server, your Power Automate webhook). Secrets are read from pipeline variables or Key Vault and are never logged.
 
 ## Credits
 

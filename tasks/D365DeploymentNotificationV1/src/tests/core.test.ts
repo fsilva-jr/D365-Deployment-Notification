@@ -4,10 +4,14 @@ import { isUnresolvedMacro, resolveBranch, resolveMode } from '../index';
 import { resolveChannels } from '../notify';
 import { defaultSubject, render, titleFor } from '../render';
 import { FLOW_SCOPE, buildTeamsCard, sendViaTeams, splitAddresses } from '../senders';
-import { formatDuration, formatInTimeZone } from '../time';
+import { formatDuration, formatInTimeZone, isValidTimeZone } from '../time';
 import { NotificationModel } from '../types';
 
 describe('time', () => {
+  it('validates IANA time zones', () => {
+    assert.strictEqual(isValidTimeZone('Australia/Sydney'), true);
+    assert.strictEqual(isValidTimeZone('Australia/Sidney'), false);
+  });
   it('uses daylight saving abbreviation in Sydney summer', () => {
     // 2026-12-08T22:09Z = Wed 09 Dec 2026 09:09 AEDT
     assert.strictEqual(formatInTimeZone(new Date('2026-12-08T22:09:00Z'), 'Australia/Sydney'), 'Wed 09 Dec 2026 09:09 AM AEDT');
@@ -71,7 +75,10 @@ describe('devops helpers', () => {
     const fake = (async (url: string, init?: any) => {
       calls.push(`${init?.method ?? 'GET'} ${url}`);
       const json = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body }) as any;
-      if (url.includes('/_apis/release/deployments')) return json({ value: [{ release: { artifacts: [{ alias: '_Build', isPrimary: true, type: 'Build', definitionReference: { version: { id: '100' } } }] } }] });
+      if (url.includes('/_apis/release/deployments')) return json({ value: [
+        { deploymentStatus: 'inProgress', release: { artifacts: [{ alias: '_Build', isPrimary: true, type: 'Build', definitionReference: { version: { id: '120' } } }] } },
+        { deploymentStatus: 'failed', release: { artifacts: [{ alias: '_Build', isPrimary: true, type: 'Build', definitionReference: { version: { id: '110' } } }] } },
+        { deploymentStatus: 'partiallySucceeded', release: { artifacts: [{ alias: '_Build', isPrimary: true, type: 'Build', definitionReference: { version: { id: '100' } } }] } }] });
       if (url.includes('/_apis/build/changes')) return json({ value: [{ id: '1707', type: 'TfsVersionControl', message: 'Fix\nsecond line', author: { displayName: 'Dev' } }] });
       if (url.includes('/_apis/build/workitems')) return json({ value: [{ id: '42' }] });
       if (url.includes('workitemsbatch')) return json({ value: [{ id: 42, fields: { 'System.WorkItemType': 'Bug', 'System.Title': 'T', 'System.State': 'Done' } }] });
@@ -90,8 +97,22 @@ describe('devops helpers', () => {
     assert.strictEqual(notes.workItems[0].url, 'https://dev.azure.com/org/p1/_workitems/edit/42');
   });
 
+  it('falls back to current-build notes when there is no earlier deployment', async () => {
+    const calls: string[] = [];
+    const fake = (async (url: string) => {
+      calls.push(url);
+      const json = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body }) as any;
+      if (url.includes('/_apis/release/deployments')) return json({ value: [{ deploymentStatus: 'inProgress', release: { artifacts: [] } }] });
+      return json({ value: [] });
+    }) as unknown as typeof fetch;
+    const client = new DevOpsClient({ collectionUri: 'https://dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 1, releaseDefinitionEnvironmentId: 1 }, fake);
+    const notes = await client.getReleaseNotes(true, 200, true, true);
+    assert.strictEqual(notes.baselineBuildId, undefined);
+    assert.ok(calls.some(c => c.includes('/_apis/build/builds/120/changes')));
+  });
+
   it('returns nothing on a redeploy of the same build', async () => {
-    const fake = (async () => ({ ok: true, json: async () => ({ value: [{ release: { artifacts: [{ isPrimary: true, definitionReference: { version: { id: '120' } } }] } }] }) })) as unknown as typeof fetch;
+    const fake = (async () => ({ ok: true, json: async () => ({ value: [{ deploymentStatus: 'succeeded', release: { artifacts: [{ isPrimary: true, definitionReference: { version: { id: '120' } } }] } }] }) })) as unknown as typeof fetch;
     const client = new DevOpsClient({ collectionUri: 'https://dev.azure.com/org/', projectId: 'p1', accessToken: 'x', buildId: 120, releaseDefinitionId: 1, releaseDefinitionEnvironmentId: 1 }, fake);
     const notes = await client.getReleaseNotes(true, 200, true, true);
     assert.strictEqual(notes.changes.length + notes.workItems.length, 0);

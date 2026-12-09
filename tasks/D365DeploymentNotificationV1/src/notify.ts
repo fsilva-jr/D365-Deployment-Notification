@@ -2,7 +2,7 @@ import * as tl from 'azure-pipelines-task-lib/task';
 import { DevOpsClient } from './devops';
 import { render, titleFor } from './render';
 import { sendViaGraph, sendViaSmtp, sendViaTeams, splitAddresses } from './senders';
-import { assertTimeZone, formatDuration, formatInTimeZone, parseIsoDate } from './time';
+import { formatDuration, formatInTimeZone, isValidTimeZone, parseIsoDate } from './time';
 import { Message, Mode, NotificationModel } from './types';
 
 const START_VARIABLE = 'D365Notify.StartUtc';
@@ -61,8 +61,12 @@ function variable(name: string): string {
 
 export async function sendNotification(mode: Mode): Promise<void> {
   const channel = optionalInput('channel') || 'graph';
-  const timeZone = optionalInput('timeZone') || 'UTC';
-  assertTimeZone(timeZone);
+  let timeZone = optionalInput('timeZone') || 'UTC';
+  if (!isValidTimeZone(timeZone)) {
+    // A typo in the time zone must not stop the notification: fall back to UTC and say so.
+    tl.warning(`Invalid time zone '${timeZone}'. Use an IANA name such as 'Australia/Sydney'. Using UTC.`);
+    timeZone = 'UTC';
+  }
 
   // --- Times ---------------------------------------------------------------------------------
   const now = new Date();

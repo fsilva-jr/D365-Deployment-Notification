@@ -22,9 +22,10 @@ It uses three layers. Each layer is one or more variable groups in **Pipelines �
 | `NotifyTimeZone` | Customer | No (UTC) | `Australia/Sydney` | IANA time zone for all times in the message |
 | `LogoUrl` | Customer | No | `https://cdn.example.com/logo.png` | Logo in the email header. PNG or JPG only (Outlook does not render SVG) |
 | `NotifyCc` | Customer | No | `it-team@contoso.com` | Always in copy (e.g. IT team) |
-| `GraphTenantId` | Customer | Yes (Graph) | `00000000-0000-0000-0000-000000000000` | Microsoft Entra tenant |
-| `GraphClientId` | Customer | Yes (Graph) | `00000000-0000-0000-0000-000000000000` | App registration with **Mail.Send** (application) |
-| `GraphSecretId` | Secrets | Yes (Graph) | — | Client secret of the app registration |
+| `GraphTenantId` | Customer | Yes (Graph, or Teams with Entra ID) | `00000000-0000-0000-0000-000000000000` | Microsoft Entra tenant |
+| `GraphClientId` | Customer | Yes (Graph, or Teams with Entra ID) | `00000000-0000-0000-0000-000000000000` | App registration with **Mail.Send** (application) |
+| `GraphSecretId` | Secrets | Yes (Graph, or Teams with Entra ID) | — | Client secret of the app registration |
+| `TeamsWebhookUrl` | Secrets | Yes (Teams) | — | Power Automate webhook URL. See [03 – Teams](03-teams.md) |
 | `EnvironmentName` | Environment | No (stage name) | `UAT` | Subject and body |
 | `EnvironmentUrl` | Environment | No | `https://contoso-uat.sandbox.operations.dynamics.com/` | Link in the body |
 | `Branch` | Environment | No (build branch) | `DEV` | Branch shown in the body |
@@ -50,6 +51,8 @@ Multiple addresses: separate with `;` or `,`.
 - keep your name and set the task input *Client secret* to `$(<your-secret-name>)`.
 
 Key Vault names allow only letters, digits and hyphens.
+
+The Teams webhook URL is a secret too: add it to the same Key Vault as `TeamsWebhookUrl` and select it in this group (only when you use Teams).
 
 ## Step 2 – Customer group
 
@@ -98,6 +101,8 @@ In the release definition → **Variables → Variable groups → Link variable 
 Then, under **Pipeline variables**, delete any variable that now comes from a group (for example `GraphClientId`, `GraphSecretId`, `EnvironmentName`, `EnvironmentUrl`, `Branch`, `crmUrl`). Release variables take precedence over variable groups, so leftovers would silently override the group values.
 
 **Save** the release.
+
+> **Classic releases take a snapshot of the variables when the release is created.** After you change, add or link a variable group, choose **Create release**. *Redeploy* of an existing release keeps the old values.
 
 ## Step 5 – Use the task
 

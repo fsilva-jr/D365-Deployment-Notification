@@ -1,6 +1,8 @@
 # Build, test, package and publish the extension.
 # Requires the "Azure DevOps Extension Tasks" extension (ms-devlabs.vsts-developer-tools-build-tasks)
 # and a Visual Studio Marketplace service connection named "Marketplace".
+# Create a pipeline environment named "marketplace-private" (add an approval check if you want a gate).
+# Optional: manual publishing with scripts/package.sh + tfx works without this pipeline.
 
 trigger:
   branches:
@@ -24,7 +26,7 @@ stages:
     steps:
     - task: NodeTool@0
       inputs:
-        versionSpec: '20.x'
+        versionSpec: '22.x'
 
     - script: |
         npm ci
@@ -42,9 +44,9 @@ stages:
       inputs:
         rootFolder: $(Build.SourcesDirectory)
         outputPath: $(Build.ArtifactStagingDirectory)
-        extensionVersion: '1.0.$(Build.BuildId)'
-        updateTasksVersion: true
-        updateTasksVersionType: patch
+        # The versions in vss-extension.json and task.json are the source of truth.
+        # Bump both before merging to main; the Marketplace rejects a version it already has.
+        updateTasksVersion: false
 
     - publish: $(Build.ArtifactStagingDirectory)
       artifact: vsix

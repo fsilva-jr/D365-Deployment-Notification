@@ -4,12 +4,12 @@
   "name": "D365DeploymentNotification",
   "friendlyName": "Deployment Notification for Dynamics 365",
   "description": "Send deployment started / completed / failed notifications with the maintenance window, work items and changesets.",
-  "helpMarkDown": "One task is enough: the default mode sends **Started** when the task runs and **Completed/Failed** automatically at the end of the job. Inputs default to pipeline variables (e.g. from a variable group): `EnvironmentName`, `EnvironmentUrl`, `Branch`, `LogoUrl`, `NotifyTo`, `NotifyCc`, `NotifyFrom`, `NotifyTimeZone`, `GraphTenantId`, `GraphClientId`, `GraphSecretId`.",
+  "helpMarkDown": "One task is enough: the default mode sends **Started** when the task runs and **Completed/Failed** automatically at the end of the job. Inputs default to pipeline variables (e.g. from a variable group): `EnvironmentName`, `EnvironmentUrl`, `Branch`, `LogoUrl`, `NotifyTo`, `NotifyCc`, `NotifyFrom`, `NotifyTimeZone`, `GraphTenantId`, `GraphClientId`, `GraphSecretId`, `TeamsWebhookUrl`. A notification problem never fails the deployment: it is reported as a warning. [Docs](https://github.com/fsilva-jr/D365-Deployment-Notification/tree/main/docs)",
   "category": "Deploy",
   "author": "MTXN",
   "version": {
     "Major": 1,
-    "Minor": 3,
+    "Minor": 4,
     "Patch": 0
   },
   "minimumAgentVersion": "3.232.1",
@@ -100,7 +100,7 @@
       "label": "Time zone (IANA)",
       "required": false,
       "defaultValue": "$(NotifyTimeZone)",
-      "helpMarkDown": "IANA name such as `Australia/Sydney`. Default: variable `NotifyTimeZone`, otherwise UTC."
+      "helpMarkDown": "IANA name such as `Australia/Sydney`. Default: variable `NotifyTimeZone`. Empty or invalid values fall back to UTC (an invalid value adds a warning)."
     },
     {
       "name": "expectedDurationMinutes",
@@ -211,7 +211,7 @@
       "label": "Client secret",
       "required": false,
       "groupName": "graph",
-      "helpMarkDown": "Use a secret variable, e.g. `$(GraphClientSecret)`. The app needs the **Mail.Send** application permission.",
+      "helpMarkDown": "Use a secret variable or Key Vault secret. Default: variable `GraphSecretId`. The app needs the **Mail.Send** application permission.",
       "defaultValue": "$(GraphSecretId)"
     },
     {
@@ -275,7 +275,7 @@
       "label": "Webhook URL",
       "required": false,
       "groupName": "teams",
-      "helpMarkDown": "Workflows (Power Automate) webhook that posts an Adaptive Card to a channel. Use a secret variable.",
+      "helpMarkDown": "Workflows (Power Automate) webhook URL that posts an Adaptive Card to a Teams chat or channel. Default: variable `TeamsWebhookUrl`. Keep it in a secret variable or Key Vault.",
       "defaultValue": "$(TeamsWebhookUrl)"
     },
     {
@@ -299,6 +299,10 @@
     }
   ],
   "execution": {
+    "Node24": {
+      "target": "dist/index.js",
+      "argumentFormat": ""
+    },
     "Node20_1": {
       "target": "dist/index.js",
       "argumentFormat": ""
@@ -306,6 +310,10 @@
   },
   "messages": {},
   "postjobexecution": {
+    "Node24": {
+      "target": "dist/post.js",
+      "argumentFormat": ""
+    },
     "Node20_1": {
       "target": "dist/post.js",
       "argumentFormat": ""

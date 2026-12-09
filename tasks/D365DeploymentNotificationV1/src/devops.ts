@@ -10,6 +10,8 @@ export interface DevOpsContext {
   primaryArtifactAlias?: string;
 }
 
+const BASELINE_STATUSES = ['succeeded', 'partiallysucceeded'];
+
 export interface ReleaseNotes {
   workItems: WorkItemInfo[];
   changes: ChangeInfo[];
@@ -85,11 +87,15 @@ export class DevOpsClient {
     const { releaseDefinitionId, releaseDefinitionEnvironmentId } = this.ctx;
     if (!releaseDefinitionId || !releaseDefinitionEnvironmentId) return undefined;
 
+    // Partially succeeded deployments also put code on the environment, so they count as a baseline.
+    // The in-progress deployment of this release is neither status, so it is never its own baseline;
+    // an earlier successful attempt of the same release is, which is how a redeploy is detected.
     const url = `${this.rmBase}/_apis/release/deployments?definitionId=${releaseDefinitionId}` +
-      `&definitionEnvironmentId=${releaseDefinitionEnvironmentId}&deploymentStatus=succeeded` +
-      `&queryOrder=descending&$top=1&api-version=7.1`;
+      `&definitionEnvironmentId=${releaseDefinitionEnvironmentId}&deploymentStatus=all` +
+      `&queryOrder=descending&$top=25&api-version=7.1`;
     const result = await this.get<{ value: any[] }>(url);
-    const artifacts: any[] = result.value?.[0]?.release?.artifacts ?? [];
+    const last = (result.value ?? []).find(d => BASELINE_STATUSES.includes(String(d?.deploymentStatus ?? '').toLowerCase()));
+    const artifacts: any[] = last?.release?.artifacts ?? [];
     const primary = artifacts.find(a => this.ctx.primaryArtifactAlias && a.alias === this.ctx.primaryArtifactAlias)
       ?? artifacts.find(a => a.isPrimary)
       ?? artifacts.find(a => a.type === 'Build');

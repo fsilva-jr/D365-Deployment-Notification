@@ -4,10 +4,10 @@ This extension builds on ideas, tools and work created by other people. They des
 
 ## Prior work that inspired this extension
 
-- **Generate Release Notes (Crossplatform)** by **Richard Fennell** (Black Marble) – Azure DevOps extension used in the release pipelines this project started from to build the list of work items and changesets included in a release. Its approach (comparing releases and rendering a Handlebars template) inspired the release notes in this extension.
+- **Generate Release Notes (Crossplatform)** by **Richard Fennell** (Black Marble) – Azure DevOps extension used in the release pipelines this project started from to build the list of work items and changesets included in a release, together with its companion release notes template (`release_html.md`) and data script (`GetReleaseData.ps1`). Its approach (comparing releases and rendering a Handlebars template) inspired the release notes in this extension.
   <https://marketplace.visualstudio.com/items?itemName=richardfennellBM.BM-VSTS-XplatGenerateReleaseNotes> · <https://github.com/rfennell/AzurePipelines>
-- **The release scripts of the original pipelines** – the scripts that collected release data for the notifications were created by the project team that set up the original Dynamics 365 release pipelines.
-- **The email task previously used in those pipelines** to send the notifications through Microsoft Graph.
+- **Send email through Graph** by **GetShifting** – Azure DevOps task used in those pipelines to send the notifications through the Microsoft Graph API. The idea of sending through Microsoft Graph (Entra ID app registration with *Mail.Send*, no SMTP server) comes from this extension.
+  <https://marketplace.visualstudio.com/items?itemName=getshifting.GraphEmail>
 
 ## Tools and documentation from Microsoft
 

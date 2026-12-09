@@ -97,4 +97,4 @@ The task reads builds, releases and work items with the job access token. The pr
 
 ## Credits
 
-This extension builds on prior work by others, including **Generate Release Notes (Crossplatform)** by Richard Fennell and the release scripts created by the team behind the original Dynamics 365 release pipelines. See [CREDITS.md](https://github.com/fsilva-jr/D365-Deployment-Notification/blob/main/CREDITS.md).
+This extension builds on prior work by others, including **Generate Release Notes (Crossplatform)** by Richard Fennell and **Send email through Graph** by GetShifting. See [CREDITS.md](https://github.com/fsilva-jr/D365-Deployment-Notification/blob/main/CREDITS.md).

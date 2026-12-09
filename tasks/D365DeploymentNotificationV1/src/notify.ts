@@ -3,7 +3,7 @@ import { DevOpsClient } from './devops';
 import { render, titleFor } from './render';
 import { sendViaGraph, sendViaSmtp, sendViaTeams, splitAddresses } from './senders';
 import { assertTimeZone, formatDuration, formatInTimeZone, parseIsoDate } from './time';
-import { Mode, NotificationModel } from './types';
+import { Message, Mode, NotificationModel } from './types';
 
 const START_VARIABLE = 'D365Notify.StartUtc';
 
@@ -139,25 +139,46 @@ export async function sendNotification(mode: Mode): Promise<void> {
   console.log(`Subject: ${message.subject}`);
 
   // --- Send ----------------------------------------------------------------------------------
-  const to = splitAddresses(optionalInput('to'));
-  const cc = splitAddresses(optionalInput('cc'));
-  if (channel !== 'teams' && to.length === 0) {
-    throw new Error("'To' is empty. Define the pipeline variable 'NotifyTo' (e.g. in a variable group) or fill the 'To' input.");
-  }
-  switch (channel) {
-    case 'graph': {
-      const secret = requiredInput('graphClientSecret', 'Client secret', 'GraphSecretId');
-      tl.setSecret(secret);
-      await sendViaGraph(message, {
-        tenantId: requiredInput('graphTenantId', 'Tenant ID', 'GraphTenantId'),
-        clientId: requiredInput('graphClientId', 'Client ID', 'GraphClientId'),
-        clientSecret: secret,
-        from: requiredInput('graphFrom', 'Send as (mailbox)', 'NotifyFrom'),
-        to, cc
-      });
-      break;
+  const targets = resolveChannels(channel);
+  const failures: string[] = [];
+  const sent: string[] = [];
+  for (const target of targets) {
+    try {
+      await sendTo(target, message);
+      sent.push(target);
+      console.log(`Notification '${mode}' sent via ${target}.`);
+    } catch (err) {
+      // Try every channel even if one fails, then report all failures together.
+      failures.push(`${target}: ${(err as Error).message}`);
     }
-    case 'smtp': {
+  }
+  if (failures.length) {
+    const prefix = sent.length ? `sent via ${sent.join(', ')}, but failed for ` : '';
+    throw new Error(prefix + failures.join(' | '));
+  }
+}
+
+/** 'graphTeams' -> ['graph', 'teams']. Single channels are returned as-is. */
+export function resolveChannels(channel: string): string[] {
+  const map: Record<string, string[]> = {
+    graph: ['graph'], smtp: ['smtp'], teams: ['teams'],
+    graphteams: ['graph', 'teams'], smtpteams: ['smtp', 'teams']
+  };
+  const result = map[channel.toLowerCase()];
+  if (!result) throw new Error(`Unknown channel '${channel}'.`);
+  return result;
+}
+
+async function sendTo(target: string, message: Message): Promise<void> {
+  if (target === 'graph' || target === 'smtp') {
+    const to = splitAddresses(optionalInput('to'));
+    const cc = splitAddresses(optionalInput('cc'));
+    if (to.length === 0) {
+      throw new Error("'To' is empty. Define the pipeline variable 'NotifyTo' (e.g. in a variable group) or fill the 'To' input.");
+    }
+    if (target === 'graph') {
+      await sendViaGraph(message, { ...entraCredentials(), from: requiredInput('graphFrom', 'Send as (mailbox)', 'NotifyFrom'), to, cc });
+    } else {
       const password = optionalInput('smtpPassword') || undefined;
       if (password) tl.setSecret(password);
       await sendViaSmtp(message, {
@@ -169,28 +190,23 @@ export async function sendNotification(mode: Mode): Promise<void> {
         from: requiredInput('smtpFrom', 'From', 'NotifyFrom'),
         to, cc
       });
-      break;
     }
-    case 'teams': {
-      const url = requiredInput('teamsWebhookUrl', 'Webhook URL', 'TeamsWebhookUrl');
-      tl.setSecret(url);
-      let credentials;
-      if ((optionalInput('teamsAuth') || 'entraId') === 'entraId') {
-        const secret = requiredInput('graphClientSecret', 'Client secret', 'GraphSecretId');
-        tl.setSecret(secret);
-        credentials = {
-          tenantId: requiredInput('graphTenantId', 'Tenant ID', 'GraphTenantId'),
-          clientId: requiredInput('graphClientId', 'Client ID', 'GraphClientId'),
-          clientSecret: secret
-        };
-      }
-      await sendViaTeams(message, url, credentials);
-      break;
-    }
-    default:
-      throw new Error(`Unknown channel '${channel}'.`);
+    return;
   }
-  console.log(`Notification '${mode}' sent via ${channel}.`);
+  const url = requiredInput('teamsWebhookUrl', 'Webhook URL', 'TeamsWebhookUrl');
+  tl.setSecret(url);
+  const credentials = (optionalInput('teamsAuth') || 'entraId') === 'entraId' ? entraCredentials() : undefined;
+  await sendViaTeams(message, url, credentials);
+}
+
+function entraCredentials(): { tenantId: string; clientId: string; clientSecret: string } {
+  const secret = requiredInput('graphClientSecret', 'Client secret', 'GraphSecretId');
+  tl.setSecret(secret);
+  return {
+    tenantId: requiredInput('graphTenantId', 'Tenant ID', 'GraphTenantId'),
+    clientId: requiredInput('graphClientId', 'Client ID', 'GraphClientId'),
+    clientSecret: secret
+  };
 }
 
 /** An empty filePath input resolves to the working directory; treat anything that is not a file as unset. */

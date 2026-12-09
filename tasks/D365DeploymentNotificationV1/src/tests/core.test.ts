@@ -1,6 +1,7 @@
 import * as assert from 'assert';
 import { DevOpsClient, formatChangeId, toCollectionUri, toReleaseManagementUri } from '../devops';
 import { isUnresolvedMacro, resolveBranch, resolveMode } from '../index';
+import { resolveChannels } from '../notify';
 import { defaultSubject, render, titleFor } from '../render';
 import { FLOW_SCOPE, buildTeamsCard, sendViaTeams, splitAddresses } from '../senders';
 import { formatDuration, formatInTimeZone } from '../time';
@@ -39,6 +40,12 @@ describe('mode', () => {
     assert.strictEqual(isUnresolvedMacro('a@b.com'), false);
     assert.strictEqual(isUnresolvedMacro('x $(y)'), false);
     assert.strictEqual(isUnresolvedMacro(''), false);
+  });
+  it('resolves channel combinations', () => {
+    assert.deepStrictEqual(resolveChannels('graph'), ['graph']);
+    assert.deepStrictEqual(resolveChannels('graphTeams'), ['graph', 'teams']);
+    assert.deepStrictEqual(resolveChannels('smtpTeams'), ['smtp', 'teams']);
+    assert.throws(() => resolveChannels('fax'));
   });
   it('rejects unknown modes', () => assert.throws(() => resolveMode('bogus', undefined)));
 });

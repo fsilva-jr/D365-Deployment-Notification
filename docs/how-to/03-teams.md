@@ -52,16 +52,18 @@ Anyone with the URL can call the flow (subject to Step 3), so treat it as a secr
 
 Put it in the **customer** group for one destination, or in each **environment** group to post each environment to a different channel/chat (for example a technical group chat for test environments and an operations channel for production).
 
-## Step 5 – Add the Teams task
+## Step 5 – Configure the task
 
-Each task sends through one channel. For email **and** Teams, add a second notification task at the start of the job:
+In the notification task, set **Send via**:
 
-| Task | Mode | Send via | Webhook authentication |
-|---|---|---|---|
-| Deployment notification – email | Started + Finished | Email – Microsoft Graph | – |
-| Deployment notification – Teams | Started + Finished | Microsoft Teams | Microsoft Entra ID |
+| Send via | Result |
+|---|---|
+| **Email (Microsoft Graph) + Microsoft Teams** | Email to `NotifyTo`/`NotifyCc` and a card in Teams, from one task (recommended) |
+| Microsoft Teams | Teams card only (`NotifyTo`/`NotifyCc` are ignored) |
 
-The *Webhook URL* input defaults to `$(TeamsWebhookUrl)`; the Entra ID inputs default to the Graph variables.
+*Webhook authentication*: **Microsoft Entra ID**. The *Webhook URL* input defaults to `$(TeamsWebhookUrl)`; the Entra ID inputs default to the Graph variables.
+
+With a combination, every channel is attempted even if another fails; the task log then shows `Notification issue: sent via teams, but failed for graph: …`.
 
 ## Troubleshooting
 

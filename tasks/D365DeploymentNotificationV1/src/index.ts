@@ -14,5 +14,5 @@ if (require.main === module) {
   main()
     .then(() => tl.setResult(tl.TaskResult.Succeeded, 'Notification sent.'))
     // A notification must never break a deployment: report the problem without failing the job.
-    .catch(err => tl.setResult(tl.TaskResult.SucceededWithIssues, `Notification not sent: ${(err as Error).message}`));
+    .catch(err => tl.setResult(tl.TaskResult.SucceededWithIssues, `Notification issue: ${(err as Error).message}`));
 }

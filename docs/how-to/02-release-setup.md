@@ -89,7 +89,7 @@ Work items and changes are compared with the **last successful deployment to the
 | Symptom | Cause / fix |
 |---|---|
 | Warning `'<input>' is empty. Define the pipeline variable '<Variable>'…` | The variable is missing or the group is not linked to the stage |
-| No email, task shows *SucceededWithIssues* | Open the task log: the warning contains the Graph/SMTP error. A notification never fails the deployment |
+| No email, task shows *SucceededWithIssues* | Open the task log: the warning (`Notification issue: …`) contains the Graph/SMTP/Teams error. A notification never fails the deployment |
 | `Release notes unavailable: … 401/403` | The project's Build Service identity needs read access to work items |
 | Times in UTC | `NotifyTimeZone` not set, or not a valid IANA name |
 | Logo missing | Use a PNG/JPG URL; Outlook does not display SVG. Some clients block external images until the user allows them |

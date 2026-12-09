@@ -9,7 +9,7 @@
   "author": "MTXN",
   "version": {
     "Major": 1,
-    "Minor": 2,
+    "Minor": 3,
     "Patch": 0
   },
   "minimumAgentVersion": "3.232.1",
@@ -24,19 +24,19 @@
       "name": "graph",
       "displayName": "Microsoft Entra ID app (Graph email / Teams authentication)",
       "isExpanded": true,
-      "visibleRule": "channel = graph || teamsAuth = entraId"
+      "visibleRule": "channel = graph || channel = graphTeams || teamsAuth = entraId"
     },
     {
       "name": "smtp",
       "displayName": "SMTP (email)",
       "isExpanded": true,
-      "visibleRule": "channel = smtp"
+      "visibleRule": "channel = smtp || channel = smtpTeams"
     },
     {
       "name": "teams",
       "displayName": "Microsoft Teams",
       "isExpanded": true,
-      "visibleRule": "channel = teams"
+      "visibleRule": "channel = teams || channel = graphTeams || channel = smtpTeams"
     }
   ],
   "inputs": [
@@ -64,8 +64,11 @@
       "options": {
         "graph": "Email - Microsoft Graph",
         "smtp": "Email - SMTP",
-        "teams": "Microsoft Teams (Workflows webhook)"
-      }
+        "teams": "Microsoft Teams",
+        "graphTeams": "Email (Microsoft Graph) + Microsoft Teams",
+        "smtpTeams": "Email (SMTP) + Microsoft Teams"
+      },
+      "helpMarkDown": "Choose one channel or a combination. With a combination, every channel is attempted even if another one fails."
     },
     {
       "name": "environmentName",

@@ -21,7 +21,7 @@ if (require.main === module) {
     .then(sent => tl.setResult(tl.TaskResult.Succeeded, sent ? 'Notification sent.' : 'Nothing to send.'))
     // Never change the job result from the post-job phase: warn only.
     .catch(err => {
-      tl.warning(`Notification not sent: ${(err as Error).message}`);
+      tl.warning(`Notification issue: ${(err as Error).message}`);
       tl.setResult(tl.TaskResult.Succeeded, 'Notification not sent (see warning).');
     });
 }

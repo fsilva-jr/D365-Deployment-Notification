@@ -3,6 +3,7 @@
 Azure Pipelines task that sends **deployment started / completed / failed** notifications with the real maintenance window, work items and changesets. Email via Microsoft Graph or SMTP, or Microsoft Teams.
 
 User documentation: [overview.md](overview.md) (also the Marketplace page).
+How-to guides: [docs/](docs/README.md).
 
 ## Repository layout
 

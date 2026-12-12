@@ -190,6 +190,13 @@ describe('senders', () => {
     assert.strictEqual(calls.length, 1);
     assert.strictEqual(calls[0].headers.Authorization, undefined);
   });
+  it('does not add a token to a signed (SAS) Teams webhook URL', async () => {
+    const calls: { url: string; init: any }[] = [];
+    const fake = (async (url: string, init: any) => { calls.push({ url, init }); return { ok: true, text: async () => '' } as any; }) as unknown as typeof fetch;
+    await sendViaTeams(render(model('started'), undefined), 'https://x.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/w/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=abc', { tenantId: 't', clientId: 'c', clientSecret: 's' }, fake);
+    assert.strictEqual(calls.length, 1);
+    assert.strictEqual(calls[0].init.headers.Authorization, undefined);
+  });
   it('builds a Teams adaptive card', () => {
     const card: any = buildTeamsCard(render(model('completed'), undefined));
     assert.strictEqual(card.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');

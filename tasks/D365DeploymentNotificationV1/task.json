@@ -10,7 +10,7 @@
   "version": {
     "Major": 1,
     "Minor": 4,
-    "Patch": 2
+    "Patch": 3
   },
   "minimumAgentVersion": "3.232.1",
   "instanceNameFormat": "Deployment notification",
@@ -289,7 +289,7 @@
         "entraId": "Microsoft Entra ID (app registration below)",
         "none": "None (trigger set to 'Anyone')"
       },
-      "helpMarkDown": "Use **Microsoft Entra ID** when the flow trigger is set to *Any user in my tenant* or *Specific users in my tenant*. The task gets a token for the Power Automate service with the app registration in the Entra ID group (same Tenant ID / Client ID / Client secret used for Graph email)."
+      "helpMarkDown": "Use **Microsoft Entra ID** when the flow trigger is set to *Any user in my tenant* or *Specific users in my tenant*. A signed URL (with `sig=`, trigger set to *Anyone*) is always called without a token. The task gets a token for the Power Automate service with the app registration in the Entra ID group (same Tenant ID / Client ID / Client secret used for Graph email)."
     }
   ],
   "outputVariables": [

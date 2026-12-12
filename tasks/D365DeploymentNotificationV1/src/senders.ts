@@ -103,9 +103,20 @@ export function buildTeamsCard(msg: Message): unknown {
  * With credentials, the request carries an Entra ID token for the Power Automate service, as required by
  * the trigger's "Any user in my tenant" / "Specific users in my tenant" options.
  */
+/** True when the webhook URL carries a SAS signature (trigger set to "Anyone"): such a URL must not get a Bearer token too. */
+export function hasSasSignature(webhookUrl: string): boolean {
+  try {
+    return new URL(webhookUrl).searchParams.has('sig');
+  } catch {
+    return /[?&]sig=/i.test(webhookUrl);
+  }
+}
+
 export async function sendViaTeams(msg: Message, webhookUrl: string, credentials?: AppCredentials, fetcher: Fetcher = fetch): Promise<void> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (credentials) headers.Authorization = `Bearer ${await getAppToken(credentials, FLOW_SCOPE, fetcher)}`;
+  // A signed (SAS) URL is already authenticated. Power Automate rejects a second scheme with 401
+  // DirectApiRequestHasMoreThanOneAuthorization, so the Entra ID token is only added to unsigned URLs.
+  if (credentials && !hasSasSignature(webhookUrl)) headers.Authorization = `Bearer ${await getAppToken(credentials, FLOW_SCOPE, fetcher)}`;
   const res = await fetcher(webhookUrl, {
     method: 'POST',
     headers,

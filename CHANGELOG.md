@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4
+
+- Version bump to publish again after 1.4.3. No functional changes.
+
 ## 1.4.3
 
 - Fix: Teams webhook URLs signed with a SAS signature (`sig=`, trigger set to *Anyone*) no longer get an Entra ID token as well. Power Automate rejected the double authentication with 401 `DirectApiRequestHasMoreThanOneAuthorization`.
